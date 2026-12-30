@@ -46,11 +46,33 @@ def model(token,prompt):
       usage=data.get("usage",{})
       completion=usage.get("completion_tokens","unknown") if isinstance(usage,dict) else "unknown"
       raise RuntimeError(f"Model output truncated (completion_tokens={completion}); no patch applied.")
-    content=(choice.get("message") or {}).get("content")
-    if not isinstance(content,str) or not content.strip(): raise RuntimeError("Model returned no text.")
-    try: parsed=json.loads(content)
-    except json.JSONDecodeError as exc: raise RuntimeError("Model did not return valid JSON.") from exc
-    if not isinstance(parsed,dict) or set(parsed)!={"summary","patch"}: raise RuntimeError("Expected exactly summary and patch.")
+    message=choice.get("message") or {}
+    content=message.get("content")
+    if isinstance(content,list):
+      # Some OpenAI-compatible gateways return text as content blocks.
+      content="".join(part.get("text","") for part in content if isinstance(part,dict))
+    if not isinstance(content,str) or not content.strip():
+      raise RuntimeError("Model returned no text; response fields: "+", ".join(sorted(message.keys())))
+    # Be tolerant of harmless prose or Markdown fences around a single JSON object,
+    # while still requiring the exact two-field schema before any patch is considered.
+    candidate=content.strip()
+    if candidate.startswith("```"):
+      candidate=re.sub(r"^\\`\\`\\`(?:json)?\\s*", "", candidate, count=1, flags=re.IGNORECASE)
+      candidate=re.sub(r"\\s*\\`\\`\\`$", "", candidate, count=1)
+    parsed=None
+    decoder=json.JSONDecoder()
+    for index,char in enumerate(candidate):
+      if char!="{": continue
+      try:
+        value,_=decoder.raw_decode(candidate[index:])
+      except json.JSONDecodeError:
+        continue
+      if isinstance(value,dict) and set(value)=={"summary","patch"}:
+        parsed=value
+        break
+    if parsed is None:
+      preview=" ".join(candidate[:240].split())
+      raise RuntimeError("Model response lacked a parseable {summary, patch} JSON object; response preview: "+preview)
     return parsed
 
 def apply(patch):
