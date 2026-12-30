@@ -1,13 +1,12 @@
--- Shared tuning values. Server code remains authoritative for round state and scoring.
+-- Shared configuration for the first cooperative expedition slice.
 local GameConfig = {
-    GameName = "Night Shift: Signal Desk",
-    Version = "0.2.0",
-    RoundDurationSeconds = 180,
-    AnomaliesPerRound = 2,
-    IntermissionSeconds = 8,
-    DebriefSeconds = 10,
-    MaxMistakes = 3,
-    ReportCooldownSeconds = 1.5,
+    GameName = "Expedition Recovery",
+    Version = "0.1.0",
+    MaxCrewSize = 4,
+    DepartureFadeSeconds = 1.25,
+    ArrivalSequenceSeconds = 1.6,
+    ContractId = "sunken_station_relay",
+    ContractName = "SUNKEN STATION: RESTORE THE RELAY",
+    ObjectiveName = "Restore the station relay",
 }
-
 return table.freeze(GameConfig)

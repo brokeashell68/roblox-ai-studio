@@ -18,7 +18,7 @@ This publishes new versions only inside the separate private staging experience.
 
 ## One-time Roblox setup
 
-1. In Roblox Studio, use **File → Publish to Roblox As...** and create a separate experience named **Night Shift: Signal Desk - Staging**. Do not use an existing public production experience.
+1. In Roblox Studio, use **File → Publish to Roblox As...** and create a separate experience named **Expedition Recovery - Staging**. Do not use an existing public production experience.
 2. Keep the staging experience private. Do not enable public access or monetization.
 3. In Creator Dashboard, open **Creations → Experiences**, select the staging experience, and copy its Universe ID and Start Place ID.
 4. Open **Creator Dashboard → Credentials** and create two API keys under your user account (not a group account).
