@@ -55,7 +55,7 @@ def multipart_place(place_id, place_file):
     body = b"".join([
         f"--{boundary}\r\n".encode(),
         b'Content-Disposition: form-data; name="request"\r\n',
-        b"Content-Type: application/json; charset=utf-8\r\n\r\n",
+        b"\r\n",
         metadata,
         b"\r\n",
         f"--{boundary}\r\n".encode(),
