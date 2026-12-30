@@ -128,13 +128,18 @@ local feedbackLabel = makeLabel("Feedback", "Select a room and anomaly type.", U
 feedbackLabel.TextColor3 = Color3.fromRGB(170, 190, 210)
 
 local function applyState(state)
+    local previousPhase = latestState and latestState.phase
     latestState = state
     statusLabel.Text = string.format("%s   |   %ds   |   Correct: %d   |   Errors: %d/%d",
         state.phase, state.remaining or 0, state.teamScore or 0, state.mistakes or 0, state.maxMistakes or 3)
     hintLabel.Text = state.hint or ""
 
-    selectedRoom = nil
-    selectedCategory = nil
+    if state.phase == "Active" and previousPhase ~= "Active" then
+        selectedRoom = nil
+        selectedCategory = nil
+        refreshChoices()
+    end
+
     if state.phase == "Active" then
         submitButton.Active = true
         submitButton.AutoButtonColor = true
