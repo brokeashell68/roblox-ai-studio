@@ -13,7 +13,7 @@ The agent may propose one small improvement. Its patch is restricted to:
 
 The OpenRouter agent cannot modify tests, scripts, workflows, dependencies, credentials, publishing, monetization, or repository permissions. It validates Python tests, Luau compilation, and a Rojo build before opening a proposal PR; it does not merge or publish. This is separate from the Cloudflare Workers AI workflow documented below.
 
-The opt-in Cloudflare Workers AI workflow (`.github/workflows/cloudflare-ai-maintenance.yml`) is restricted to one existing `game/src/` file and at most 80 changed lines. It validates the proposal before opening a PR, waits for the PR's independent GitHub Actions checks, verifies the exact PR head and unchanged `main` base, and then automatically squashes only that workflow's own PR. The resulting push to `main` runs the normal build. Private staging publishing and exact-version Team Test run only when the separate staging IDs and narrowly scoped Roblox API keys are configured. Production publishing is not enabled.
+The opt-in Cloudflare Workers AI workflow (`.github/workflows/cloudflare-ai-maintenance.yml`) is restricted to one existing `game/src/` file and at most 80 changed lines. It validates the proposal before opening a PR, dispatches a separate `workflow_dispatch` validation run for the exact proposal branch, waits for it to pass, verifies the exact PR head and unchanged `main` base, and then automatically squashes only that workflow's own PR. The resulting push to `main` runs the normal build. Private staging publishing and exact-version Team Test run only when the separate staging IDs and narrowly scoped Roblox API keys are configured. Production publishing is not enabled.
 
 ## Cost and limits
 
