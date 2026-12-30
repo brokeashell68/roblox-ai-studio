@@ -75,9 +75,19 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn("isAllowedOption", server)
         self.assertIn("GameConfig.ReportCooldownSeconds", server)
         self.assertIn("GameConfig.MaxMistakes", server)
-        self.assertIn("payload.roomId == activeAnomaly.RoomId", server)
-        self.assertIn("payload.categoryId == activeAnomaly.Category", server)
-        self.assertNotIn("anomalyId = activeAnomaly.Id", server)
+        self.assertIn("for index, anomaly in ipairs(activeAnomalies) do", server)
+        self.assertIn("payload.roomId == anomaly.RoomId", server)
+        self.assertIn("payload.categoryId == anomaly.Category", server)
+        self.assertNotIn("anomalyId = activeAnomalies", server)
+
+    def test_each_shift_selects_two_anomalies_from_distinct_rooms(self):
+        server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
+        config = (ROOT / "game/src/shared/GameConfig.lua").read_text(encoding="utf-8")
+        self.assertIn("AnomaliesPerRound = 2", config)
+        self.assertIn("local selectedRooms = {}", server)
+        self.assertIn("if not selectedRooms[anomaly.RoomId] then", server)
+        self.assertIn("while #activeAnomalies < GameConfig.AnomaliesPerRound do", server)
+        self.assertIn("table.remove(activeAnomalies, matchedIndex)", server)
 
     def test_client_uses_server_remotes(self):
         client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
