@@ -51,6 +51,10 @@ local function publicState()
 end
 
 local function broadcastState()
+    workspace:SetAttribute("NightShiftPhase", phase)
+    workspace:SetAttribute("NightShiftRemainingSeconds", remainingSeconds())
+    workspace:SetAttribute("NightShiftMistakes", mistakes)
+    workspace:SetAttribute("NightShiftTeamScore", teamScore)
     roundStatus:FireAllClients(publicState())
 end
 
