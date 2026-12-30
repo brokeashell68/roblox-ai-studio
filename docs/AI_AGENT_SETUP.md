@@ -1,48 +1,63 @@
-# Opt-in cloud AI maintenance agent
+# Cloud AI maintenance automation
 
-The repository includes a disabled-by-default AI maintenance workflow. It can run while the owner's PC is off because it executes in GitHub Actions.
+The repository has two separate AI maintenance workflows. The active one uses Cloudflare Workers AI; the older OpenRouter workflow is optional and remains disabled unless separately configured.
 
-## What it does
+## Active Cloudflare Workers AI workflow
 
-When enabled, it runs once each week and after failed main-branch CI runs. It sends an allowlisted snapshot of this public repository and, when relevant, a sanitized CI log to the fixed model `recursive/flint-v1.1:free` through OpenRouter.
+Workflow: `.github/workflows/cloudflare-ai-maintenance.yml`
 
-The agent may propose one small improvement. Its patch is restricted to:
-- Existing files under `game/src/` and `docs/` only.
-- At most three files and 240 changed lines.
-- No file creation, deletion, or rename.
+Worker: `roblox-ai-agent`
 
-The OpenRouter agent cannot modify tests, scripts, workflows, dependencies, credentials, publishing, monetization, or repository permissions. It validates Python tests, Luau compilation, and a Rojo build before opening a proposal PR; it does not merge or publish. This is separate from the Cloudflare Workers AI workflow documented below.
+Model: `@cf/zai-org/glm-4.7-flash`
 
-The opt-in Cloudflare Workers AI workflow (`.github/workflows/cloudflare-ai-maintenance.yml`) is restricted to one existing `game/src/` file and at most 80 changed lines. It validates the proposal before opening a PR, dispatches a separate `workflow_dispatch` validation run for the exact proposal branch, waits for it to pass, verifies the exact PR head and unchanged `main` base, and then automatically squashes only that workflow's own PR. The resulting push to `main` runs the normal build. Private staging publishing and exact-version Team Test run only when the separate staging IDs and narrowly scoped Roblox API keys are configured. Production publishing is not enabled.
+The workflow runs weekly, on manual dispatch, and after relevant pushes to `main`. It can run while the owner's PC is off because inference and validation run in cloud services.
 
-## Cost and limits
+### What it does
 
-The selected model's input and output price is $0. OpenRouter free-model limits are 50 requests per day and 20 per minute for accounts that have not purchased credits. The workflow normally uses one request per weekly cycle or CI failure. Do not purchase credits; that would violate the $0 requirement. [Model and pricing](https://openrouter.ai/recursive/flint-v1.1%3Afree) · [Free-model rate limits](https://openrouter.ai/docs/api_reference/limits).
+1. Sends an authenticated request to the Cloudflare Worker.
+2. Provides an allowlisted snapshot of relevant public repository source.
+3. Requests one small code improvement.
+4. Validates and applies a proposed patch.
+5. Restricts changes to one existing file under `game/src/`, with at most 80 changed lines.
+6. Runs Python contract tests, actionlint, Luau compilation, and a Rojo build before opening a PR.
+7. Opens a PR using GitHub Actions.
+8. Dispatches a separate GitHub-native validation run for the exact proposal branch and commit.
+9. Waits for that validation to pass, checks the PR head and unchanged `main` base, and confirms the exact one-file scope.
+10. Automatically squash-merges only its own verified PR, then confirms GitHub reports `MERGED` with a merge commit.
 
-The model is designed for coding-agent tasks, but it is not a replacement for a stronger reasoning model or a Roblox Studio playtest. If it is unavailable or returns an invalid patch, the workflow fails safely and does not create a PR.
+The owner has authorized automatic merging for this bounded workflow. The workflow must not merge a stale proposal, a PR with an unexpected branch/base, a changed head, or a patch outside the allowed source scope.
 
-## Data handling
+### Required GitHub configuration
 
-The repository is public. The agent sends only the allowlisted public source/docs and sanitized validation logs. It never includes GitHub secrets, Roblox API keys, cookies, or environment variables in the prompt.
+Repository variable:
+- `CLOUDFLARE_AI_AGENT_ENABLED=true`
 
-OpenRouter's Recursive provider listing states that prompts sent with OpenRouter credentials are not used for training, but active public endpoints may retain prompts. This is **not zero-data-retention**. Do not enable the agent if you do not accept that provider retention. [Recursive provider data policy](https://openrouter.ai/provider/recursive).
+Repository secret:
+- `CLOUDFLARE_WORKER_AUTH_TOKEN` — must match the Worker's `AGENT_AUTH_TOKEN`. Store it directly in GitHub Actions secrets; never paste it into chat or commit it.
 
-## One-time opt-in
+GitHub Actions must be allowed to create pull requests. In **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**.
 
-1. Create a free account at [OpenRouter](https://openrouter.ai/).
-2. Create an API key. Do not purchase credits or enable paid model usage.
-3. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
-4. Add the repository secret:
-   - `OPENROUTER_API_KEY` — paste the key directly into the secret field. Never paste it into chat or commit it.
-5. Add the repository variable:
-   - `AI_AGENT_ENABLED` = `true`
+### Cost and data handling
 
-The workflow remains disabled unless the variable is exactly `true`. It uses only the fixed `:free` model with provider fallbacks disabled. It cannot silently switch to a paid model.
+The Worker uses Cloudflare Workers AI. The selected model has a free daily inference allowance subject to Cloudflare's current quota and rate limits; free usage is not unlimited or guaranteed. The Worker is authenticated and should receive only allowlisted public repository source. Never send API keys, secrets, cookies, private player data, or environment variables in model context.
 
-## Review and controls
+The repository is public. Review the Worker and model provider's current data handling and quotas before changing models or expanding context. The workflow must remain within the $0 recurring budget; do not enable paid usage or silently fall back to a paid provider.
 
-- Every change is an isolated branch and pull request.
-- The agent never auto-merges.
-- CI must pass before the PR is created, and a separate GitHub-native validation run is triggered.
-- Review the diff before merging.
-- To disable the agent, change `AI_AGENT_ENABLED` to `false` or remove the variable. No model requests will then be made.
+## Separate legacy OpenRouter workflow
+
+Workflow: `.github/workflows/ai-maintenance.yml`
+
+This is an independent, review-only alternative using `recursive/flint-v1.1:free` through OpenRouter. It is disabled unless both are configured:
+
+- Repository variable `AI_AGENT_ENABLED=true`
+- Repository secret `OPENROUTER_API_KEY`
+
+It may propose changes to existing game source/docs files (up to three files and 240 changed lines), validates them, and opens a PR. It does not automatically merge or publish. It is not required for the active Cloudflare workflow. Do not enable it unless its separate third-party data handling and free-tier limits are acceptable.
+
+## Deployment boundaries
+
+- Every proposed change must pass CI before merging.
+- Private staging publication and version-pinned Team Test are separate from AI code generation. They run only after a successful main-branch build and only when a dedicated private staging experience, its Universe ID and Place ID, and two least-privilege API keys are configured. Follow `docs/ROBLOX_STAGING_SETUP.md`.
+- Production publishing is not enabled. No production place ID or production-scoped publishing credential is configured in this workflow.
+- Do not enable public access, monetization, or production publishing as part of routine AI maintenance.
+- If a model returns an invalid patch, a no-op, or a change outside the allowlist, fail safely without opening or merging a PR.

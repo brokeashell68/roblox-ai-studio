@@ -17,7 +17,7 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 5. **Luau compilation is part of CI.** The workflow pins the official Luau 0.751 release and compiles every source file before the Rojo build. Run #20 verified this step.
 6. **Private staging is cloud-published and server-tested.** After CI passes on `main`, the workflow can publish the exact `.rbxlx` artifact to a separate private staging experience using the Roblox Assets API, poll the publish operation, then start a version-pinned `TEAM_TEST` server through the experimental Game Server API. It runs Luau smoke checks and reads logs without Studio. It requires a staging-scoped `universe:publish` key and a separate `universe.place.luau-execution-session` read/write key. Use `TEAM_TEST`, never `TEAM_CREATE`, for CI checks. Production publishing remains separate and approval-gated.
 7. **Roblox Studio MCP and Headless Studio are local.** Studio MCP supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. Headless Studio is an early-access local process for Windows/macOS, still requiring the owner's signed-in computer and a connected MCP client. It is not a cloud Studio instance that runs while the PC is off.
-8. **An opt-in cloud AI maintenance agent is implemented.** The GitHub Actions workflow uses the $0 `recursive/flint-v1.1:free` model through OpenRouter. It runs weekly and after failed main CI, can modify only existing `game/src/` and `docs/` files (maximum 3 files / 240 lines), validates the result, and opens a PR. It cannot modify tests/workflows/secrets, merge, or publish. It is disabled until the owner adds an OpenRouter key and sets `AI_AGENT_ENABLED=true`. The provider does not train on OpenRouter-credential prompts but may retain them; the repo is public and no secrets are sent. See `docs/AI_AGENT_SETUP.md`.
+8. **The active cloud AI maintenance agent uses Cloudflare Workers AI.** `.github/workflows/cloudflare-ai-maintenance.yml` calls the authenticated `roblox-ai-agent` Worker using `@cf/zai-org/glm-4.7-flash`. It runs weekly, manually, and on relevant pushes to `main` when `CLOUDFLARE_AI_AGENT_ENABLED=true`. It can modify only one existing `game/src/` file, up to 80 changed lines; it cannot change tests, workflows, dependencies, or monetization. The workflow validates the proposal, opens a PR, dispatches a separate GitHub-native validation run for the exact head commit, rechecks the unchanged `main` base and file scope, and automatically merges its own PR after checks pass. The user has authorized this bounded auto-merge. A post-merge verification bug was corrected and the main build passed after that correction. The separate OpenRouter workflow `.github/workflows/ai-maintenance.yml` remains disabled unless `AI_AGENT_ENABLED=true` and its own `OPENROUTER_API_KEY` is configured; it opens review PRs and does not merge. See `docs/AI_AGENT_SETUP.md`.
 9. **Ropilot is not selected.** Its current BYO-AI free plan provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription; the AI-included plan is $20/month. New users may receive one-time starter credits, but that is not a recurring $0 plan. It requires its desktop app and Roblox Studio, so it does not meet the PC-off requirement. [Official pricing](https://ropilot.ai/pricing).
 10. **Production Roblox Open Cloud publishing remains future work.** Private staging publishing is implemented but disabled until the user creates a separate private staging experience and configures two narrowly scoped keys. Production publishing must use a separate production-scoped key and an explicit approval gate.
 11. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
@@ -51,8 +51,8 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - [x] Enable weekly Dependabot updates for GitHub Actions dependencies.
 - [x] Add a weekly scheduled CI health check (staging deployment is excluded from scheduled runs).
 - [x] Add a pull-request review checklist template.
-- [x] Add a disabled-by-default, free cloud AI maintenance agent that opens review PRs only.
-- [ ] Owner opts in to third-party model processing by adding the OpenRouter key and setting `AI_AGENT_ENABLED=true`.
+- [x] Add a Cloudflare Workers AI maintenance agent with bounded patches, independent validation, and verified automatic PR merging.
+- [ ] Optionally enable the separate legacy OpenRouter review-only agent; this is not required for the active Cloudflare workflow.
 - [x] Correct Python test discovery.
 - [x] Pin Rojo and build an .rbxlx artifact.
 - [x] Upload the build artifact from GitHub Actions.
@@ -77,7 +77,7 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 - [x] Compare Ropilot, CodeLazr, and GitHub Copilot. Ropilot fails the PC-off and recurring $0 inference constraints. CodeLazr offers a $0 browser agent using free models, reads/edits GitHub repositories, stages diffs, and can use CI errors for bounded retries; it has no shell or execution sandbox, tasks have time limits, and timeout can commit changes. It is not a persistent scheduled agent. Do not connect it until repository OAuth scope and third-party model data handling are acceptable. [CodeLazr limits](https://www.codelazr.com/limits) · [CodeLazr terms](https://www.codelazr.com/terms). GitHub Copilot Free includes limited AI credits, but Copilot cloud-agent access is not a dependable unlimited automation backend. [Copilot plans](https://docs.github.com/en/copilot/get-started/plans).
 - [ ] Keep the existing GitHub integration as the primary code-edit path; evaluate CodeLazr only if the user explicitly authorizes its GitHub OAuth app and third-party model processing.
-- [ ] Investigate a tightly constrained GitHub Actions AI cycle only after a free inference provider with acceptable data handling is verified.
+- [x] Implement a tightly constrained GitHub Actions AI cycle using the Cloudflare Workers AI Worker; keep the OpenRouter alternative separate and opt-in.
 - [ ] Connect a trusted MCP client to Roblox Studio.
 - [ ] Verify Studio read/edit/execute/playtest/log/screenshot capabilities in this project.
 - [ ] Keep Git as source of truth and reconcile Studio edits back into commits.
@@ -128,3 +128,14 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - A manually approved deployment uploads the exact reviewed artifact to the intended Roblox place and verifies completion.
 - Secrets are scoped and never exposed to build logs or untrusted pull-request workflows.
 - The recurring workflow stays within the $0 budget or clearly flags any cost.
+
+
+## Automation verification update (2026-12-31)
+
+- GitHub Actions was permitted to create pull requests after the repository setting **Allow GitHub Actions to create and approve pull requests** was enabled.
+- Cloudflare agent run #52835247328 generated proposal branch `cloudflare-ai/proposal-52835247328` and opened PR #45.
+- The exact proposal's independent `workflow_dispatch` validation run #52835298493 passed. The proposal changed only `game/src/client/RoundClient.client.lua` and added a specific player-facing message for the `CharacterUnavailable` response.
+- The automation merged PR #45 as commit `0949c8636dee7520ed55f2d7808d1e73ef60d964`. Its final verification incorrectly expected the GitHub CLI state `CLOSED` rather than `MERGED`, so the workflow run was marked failed after the merge had actually succeeded.
+- PR #46 corrected the post-merge state check to require `MERGED`, a merge timestamp, and a merge commit SHA. Its pull-request validation passed, it was merged as `1b4dfeb9e59b54f19b5e0dc6c33a10c09375c67b`, and the subsequent main-branch validation/build run #52835789650 passed.
+- The private staging job remains skipped because the separate staging experience IDs and two least-privilege Roblox API keys have not been configured. No Roblox place has been published by this pipeline yet.
+- Production publishing remains disabled. The automatic merge authorization applies only to the bounded Cloudflare AI proposal workflow; it does not authorize publishing to a public production experience.
