@@ -161,7 +161,12 @@ local function setHidden(part, hidden)
     end
 end
 
-function FacilityBuilder.ApplyAnomaly(anomalyId)
+function FacilityBuilder.ApplyAnomalies(anomalyIds)
+    local active = {}
+    for _, anomalyId in ipairs(anomalyIds or {}) do
+        active[anomalyId] = true
+    end
+
     local root = workspace:FindFirstChild("NightShiftFacility")
     if not root then
         return
@@ -175,30 +180,30 @@ function FacilityBuilder.ApplyAnomaly(anomalyId)
         local clock = control:FindFirstChild("WallClock")
         local clockGui = clock and clock:FindFirstChildWhichIsA("SurfaceGui")
         local clockDisplay = clockGui and clockGui:FindFirstChild("Display")
-        setHidden(clock, anomalyId == "clock_missing")
+        setHidden(clock, active.clock_missing == true)
         if clockDisplay then
-            clockDisplay.Text = anomalyId == "clock_wrong_time" and "SHIFT TIME  09:47" or clock:GetAttribute("NormalText")
+            clockDisplay.Text = active.clock_wrong_time and "SHIFT TIME  09:47" or clock:GetAttribute("NormalText")
         end
 
         local monitor = control:FindFirstChild("CameraMonitor")
         local monitorGui = monitor and monitor:FindFirstChildWhichIsA("SurfaceGui")
         local monitorDisplay = monitorGui and monitorGui:FindFirstChild("Display")
         if monitorDisplay then
-            monitorDisplay.Text = anomalyId == "monitor_offline" and "CAM 01  /  SIGNAL LOST" or "CAM 01  /  NORMAL"
-            monitorDisplay.TextColor3 = anomalyId == "monitor_offline" and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(95, 255, 160)
+            monitorDisplay.Text = active.monitor_offline and "CAM 01  /  SIGNAL LOST" or "CAM 01  /  NORMAL"
+            monitorDisplay.TextColor3 = active.monitor_offline and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(95, 255, 160)
         end
 
         local ceilingLight = control:FindFirstChild("CeilingLight")
-        setHidden(ceilingLight, anomalyId == "ceiling_light_off")
+        setHidden(ceilingLight, active.ceiling_light_off == true)
     end
 
     if security then
         local chair = security:FindFirstChild("OfficeChair")
         if chair then
-            setHidden(chair, anomalyId == "chair_missing")
+            setHidden(chair, active.chair_missing == true)
             local normalPosition = chair:GetAttribute("NormalPosition")
             if normalPosition then
-                chair.Position = anomalyId == "chair_moved" and normalPosition + Vector3.new(3, 0, 0) or normalPosition
+                chair.Position = active.chair_moved and normalPosition + Vector3.new(3, 0, 0) or normalPosition
             end
         end
 
@@ -206,7 +211,7 @@ function FacilityBuilder.ApplyAnomaly(anomalyId)
         if drawer then
             local normalPosition = drawer:GetAttribute("NormalPosition")
             if normalPosition then
-                drawer.Position = anomalyId == "cabinet_open" and normalPosition + Vector3.new(0, 0, 1.2) or normalPosition
+                drawer.Position = active.cabinet_open and normalPosition + Vector3.new(0, 0, 1.2) or normalPosition
             end
         end
     end
@@ -215,16 +220,24 @@ function FacilityBuilder.ApplyAnomaly(anomalyId)
         local badge = entrance:FindFirstChild("VisitorBadgeBoard")
         local badgeGui = badge and badge:FindFirstChildWhichIsA("SurfaceGui")
         local badgeDisplay = badgeGui and badgeGui:FindFirstChild("Display")
-        setHidden(badge, anomalyId == "badge_missing")
+        setHidden(badge, active.badge_missing == true)
         if badgeDisplay then
-            badgeDisplay.Text = anomalyId == "visitor_wrong_badge" and "VISITOR  /  REVOKED" or badge:GetAttribute("NormalText")
-            badgeDisplay.TextColor3 = anomalyId == "visitor_wrong_badge" and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 255, 255)
+            badgeDisplay.Text = active.visitor_wrong_badge and "VISITOR  /  REVOKED" or badge:GetAttribute("NormalText")
+            badgeDisplay.TextColor3 = active.visitor_wrong_badge and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 255, 255)
         end
 
         local entryLight = entrance:FindFirstChild("EntryStatusLight")
         if entryLight then
-            entryLight.Color = anomalyId == "entry_light_red" and Color3.fromRGB(255, 55, 55) or Color3.fromRGB(70, 255, 120)
+            entryLight.Color = active.entry_light_red and Color3.fromRGB(255, 55, 55) or Color3.fromRGB(70, 255, 120)
         end
+    end
+end
+
+function FacilityBuilder.ApplyAnomaly(anomalyId)
+    if anomalyId and anomalyId ~= "" then
+        FacilityBuilder.ApplyAnomalies({ anomalyId })
+    else
+        FacilityBuilder.ApplyAnomalies({})
     end
 end
 
