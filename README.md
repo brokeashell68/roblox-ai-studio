@@ -19,6 +19,7 @@ This is an early prototype, not a finished or playtested release. The next requi
 
 - `docs/GAME_DESIGN.md` — product and MVP design.
 - `docs/ROBLOX_STAGING_SETUP.md` — one-time private staging setup for automatic cloud publishing and Team Test smoke checks.
+- `docs/AI_AGENT_SETUP.md` — opt-in free cloud AI maintenance agent and data-handling details.
 - `docs/OPPORTUNITY_RESEARCH.md` and `docs/OPPORTUNITY_REPORT.md` — concept research and caveats.
 - `game/src/shared/` — shared configuration.
 - `game/src/server/` — server-authoritative gameplay and facility generation.
@@ -49,4 +50,4 @@ Never commit Roblox cookies, API keys, access tokens, or other secrets. Never au
 
 ## Current status
 
-The first-shift prototype and private staging CI/CD infrastructure are in development. GitHub Actions runs #29–#33 have passed the build pipeline. Once a separate private staging experience and two scoped Open Cloud keys are configured, every successful main-branch build will publish to that staging place and run a Team Test against the exact version. No Roblox experience has been created or published yet. Production publishing remains disabled.
+The first-shift prototype, private staging CI/CD, and an opt-in AI maintenance workflow are merged into `main`. The AI workflow is disabled by default until its free OpenRouter key and opt-in variable are configured. Once a separate private staging experience and two scoped Open Cloud keys are configured, every successful main-branch build will publish to that staging place and run a Team Test against the exact version. No Roblox experience has been created or published yet. Production publishing remains disabled.
