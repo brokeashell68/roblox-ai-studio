@@ -109,7 +109,7 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - It includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
 - Actions run #19 passed the first-shift PR build; run #20 passed on `main` after merge.
 - PR #3 added the optional Roblox Game Server API Team Test smoke runner and Luau smoke script. Its PR run #24 passed Python syntax checks, gameplay-contract tests, Luau compilation, Rojo build, and artifact upload; the PR was merged to `main`.
-- Main-branch Actions run #59 passed Python automation compilation, 11 Python contract/safety tests, actionlint across all workflows, Luau compilation, Rojo 7.8.1 build, and artifact upload (5,754 bytes). The private staging publish-and-test job was skipped because staging IDs and keys are not configured.
+- Main-branch Actions run #59 passed Python automation compilation, 17 Python contract/safety tests, actionlint across all workflows, Luau compilation, Rojo 7.8.1 build, and artifact upload (5,754 bytes). The private staging publish-and-test job was skipped because staging IDs and keys are not configured.
 - Dependabot created and passed PRs updating checkout, setup-python, and upload-artifact; all three were merged. The artifact download action was independently updated to v8.0.2.
 - Weekly CI health checks are scheduled; scheduled runs validate and build only, and never publish to staging.
 - The AI maintenance workflow is merged but disabled by default. Its first workflow_run was correctly skipped because `AI_AGENT_ENABLED` is not set. No OpenRouter key is stored and no third-party model request has been made by CI.
