@@ -85,6 +85,12 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn('WaitForChild("SubmitReport")', client)
         self.assertIn("InvokeServer", client)
 
+    def test_client_report_button_respects_phase_after_server_response(self):
+        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn('local canSubmit = latestState ~= nil and latestState.phase == "Active"', client)
+        self.assertIn("submitButton.Active = canSubmit", client)
+        self.assertIn("submitButton.AutoButtonColor = canSubmit", client)
+
     def test_round_diagnostics_do_not_expose_the_answer(self):
         server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
         self.assertIn('SetAttribute("NightShiftPhase", phase)', server)
