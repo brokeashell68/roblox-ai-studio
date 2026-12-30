@@ -59,8 +59,8 @@ def load_failure_log():
         return ""
     content = file_path.read_text(encoding="utf-8", errors="replace")[-12000:]
     content = re.sub(
-        r"(?i)(api[_-]?key|token|secret|authorization)\\s*[:=]\\s*[^\\s,;]+",
-        r"\\1=[REDACTED]",
+        r"(?i)(api[_-]?key|token|secret|authorization)\s*[:=]\s*[^\s,;]+",
+        r"\1=[REDACTED]",
         content,
     )
     return content
@@ -103,8 +103,10 @@ def ask_model(api_key, prompt):
             with urllib.request.urlopen(request, timeout=120) as response:
                 result = json.loads(response.read().decode("utf-8"))
             choices = result.get("choices") or []
-            if not choices:
+            if not isinstance(result, dict) or not choices:
                 raise RuntimeError("OpenRouter returned no model choices.")
+            if choices[0].get("finish_reason") == "length":
+                raise RuntimeError("OpenRouter response was truncated; no patch was applied.")
             message = choices[0].get("message") or {}
             content = message.get("content")
             if not isinstance(content, str):
@@ -246,6 +248,8 @@ Return valid JSON only: {{"summary":"one-line explanation","patch":"unified diff
     patch = result.get("patch", "")
     if not isinstance(summary, str) or not isinstance(patch, str):
         raise RuntimeError("Model response must contain string summary and patch fields.")
+    if len(patch) > 100000:
+        raise RuntimeError("Model patch exceeded the 100 KB safety limit.")
 
     if not patch.strip():
         print("AI maintenance cycle found no safe change to propose.")
