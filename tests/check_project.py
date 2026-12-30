@@ -34,29 +34,9 @@ class ProjectScaffoldTests(unittest.TestCase):
 
     def test_anomaly_catalog_has_three_server_side_scenarios(self):
         catalog = (ROOT / "game/src/server/Services/AnomalyCatalog.lua").read_text(encoding="utf-8")
-        self.assertEqual(len(re.findall(r'^\\s+Id = "([a-z_]+)"), 3)
-        for field in ("RoomId", "Category", "PublicHint"):
-            self.assertIn(field, catalog)
-
-    def test_server_validates_reports_without_sending_answer_id(self):
-        server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
-        self.assertIn("isAllowedOption", server)
-        self.assertIn("GameConfig.ReportCooldownSeconds", server)
-        self.assertIn("GameConfig.MaxMistakes", server)
-        self.assertIn("payload.roomId == activeAnomaly.RoomId", server)
-        self.assertIn("payload.categoryId == activeAnomaly.Category", server)
-        self.assertNotIn("anomalyId = activeAnomaly.Id", server)
-
-    def test_client_uses_server_remotes(self):
-        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
-        self.assertIn('WaitForChild("RoundStatus")', client)
-        self.assertIn('WaitForChild("SubmitReport")', client)
-        self.assertIn("InvokeServer", client)
-
-
-if __name__ == "__main__":
-    unittest.main()
-, catalog, re.MULTILINE)), 3)
+        ids = re.findall(r'^\s+Id = "([a-z_]+)",$', catalog, re.MULTILINE)
+        self.assertEqual(len(ids), 3)
+        self.assertEqual(len(set(ids)), 3)
         for field in ("RoomId", "Category", "PublicHint"):
             self.assertIn(field, catalog)
 
