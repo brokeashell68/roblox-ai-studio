@@ -294,5 +294,28 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertEqual(apply_mock.call_count, 1)
         model_mock.assert_not_called()
 
+
+    def test_cloudflare_agent_normalizes_unified_diff_hunk_counts(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_hunk_normalizer")
+        patch_text = (
+            "--- a/game/src/client/RoundClient.client.lua\n"
+            "+++ b/game/src/client/RoundClient.client.lua\n"
+            "@@ -1,99 +1,99 @@\n"
+            " context\n"
+            "-old\n"
+            "+new\n"
+        )
+        normalized = agent.normalize_unified_diff(patch_text)
+        self.assertIn("@@ -1,2 +1,2 @@", normalized)
+        self.assertTrue(normalized.endswith("\n"))
+
+    def test_cloudflare_agent_rejects_unified_diff_without_hunks(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_missing_hunk")
+        with self.assertRaisesRegex(RuntimeError, "no valid hunk"):
+            agent.normalize_unified_diff(
+                "--- a/game/src/client/RoundClient.client.lua\n"
+                "+++ b/game/src/client/RoundClient.client.lua\n"
+            )
+
 if __name__ == "__main__":
     unittest.main()
