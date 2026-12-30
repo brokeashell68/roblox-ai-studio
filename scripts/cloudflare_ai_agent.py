@@ -90,12 +90,12 @@ def extract_patch_paths(patch):
           raise RuntimeError("Malformed diff or rename.")
         git_paths.append(match.group(1))
       elif line.startswith("--- "):
-        raw=line[4:].split("\\t",1)[0]
+        raw=line[4:].split("\t",1)[0]
         if raw=="/dev/null": raise RuntimeError("Creation/deletion forbidden.")
         if not raw.startswith("a/"): raise RuntimeError("Malformed unified diff source path.")
         old_paths.append(raw[2:])
       elif line.startswith("+++ "):
-        raw=line[4:].split("\\t",1)[0]
+        raw=line[4:].split("\t",1)[0]
         if raw=="/dev/null": raise RuntimeError("Creation/deletion forbidden.")
         if not raw.startswith("b/"): raise RuntimeError("Malformed unified diff target path.")
         new_paths.append(raw[2:])
