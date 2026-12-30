@@ -15,11 +15,12 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 3. **GitHub Actions triggers automatically on pushes to main and pull requests targeting main.** Normal development does not need a separate workflow_dispatch call.
 4. **Rojo builds the place from source.** The CI workflow uses pinned Rojo 7.8.1 and uploads an .rbxlx artifact.
 5. **Luau compilation is part of CI.** The workflow pins the official Luau 0.751 release and compiles every source file before the Rojo build. Run #20 verified this step.
-6. **Roblox Studio MCP is local.** It is built into Studio and supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. It requires Studio and a connected MCP client on the owner's computer; it is not a cloud Studio instance that runs with the PC off.
-7. **Ropilot is not selected.** Its current free tier provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription for BYO inference; the AI-included plan costs $20/month. It also requires its desktop app and Roblox Studio, so it does not meet the PC-off cloud-first requirement. Revisit only if those constraints change.
-8. **Roblox Open Cloud is the future deployment path.** A narrowly scoped user-owned key may be stored as a GitHub Actions secret after the experience exists. Do not create or expose a key until publishing is being implemented.
-9. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
-10. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
+6. **Roblox Game Server API provides cloud server testing.** The experimental Open Cloud Game Server API can start a `TEAM_TEST` server without Studio, execute Luau tasks, return results/logs, and stop the server. It requires a published staging place and a universe-scoped API key with only `universe.place.luau-execution-session` read/write permissions. Use `TEAM_TEST`, never `TEAM_CREATE`, for CI checks. It is beta/experimental.
+7. **Roblox Studio MCP and Headless Studio are local.** Studio MCP supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. Headless Studio is an early-access local process for Windows/macOS, still requiring the owner's signed-in computer and a connected MCP client. It is not a cloud Studio instance that runs while the PC is off.
+8. **Ropilot is not selected.** Its current free tier provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription for BYO inference; the AI-included plan costs $20/month. It also requires its desktop app and Roblox Studio, so it does not meet the PC-off cloud-first requirement. Revisit only if those constraints change.
+9. **Roblox Open Cloud publishing is a future deployment path.** A narrowly scoped user-owned key may be stored as a GitHub Actions secret after the experience exists. Do not create or expose a key until publishing is being implemented.
+10. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
+11. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
 
 ## What can run in the cloud
 
@@ -27,11 +28,13 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 - Artifact upload for review and later approved publishing.
 - Scheduled repository health reports and release notes.
 - AI-assisted code changes through a vetted browser/cloud agent, if its privacy and repository permissions are acceptable.
+- Cloud Team Test smoke checks against a private staging place once configured.
 - Approved Open Cloud publishing after credentials and target experience are configured.
 
 ## What still needs Studio or human oversight
 
 - Visual inspection of generated 3D environments and UI.
+- Real client-side, touch, gamepad, camera, and multiplayer UI testing (the current Team Test task runner executes server scripts only).
 - Runtime verification of physics, replication, UI, camera, mobile controls, and real player experience.
 - Multiplayer playtesting with multiple clients.
 - Reviewing AI-generated assets and scripts for quality, security, originality, and performance.
@@ -56,7 +59,10 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - [x] Add three data-driven visual anomaly variants.
 - [x] Add server-owned timed rounds, answer validation, report cooldowns, mistake limits, score, and repeat cycles.
 - [x] Add a client reporting HUD and map it through Rojo.
-- [ ] Verify runtime behavior in Roblox Studio.
+- [ ] Verify runtime behavior in Roblox Studio or a private Team Test server.
+- [x] Add an optional private Team Test server smoke-test runner and a server-side Luau smoke script.
+- [ ] Create a private staging experience and least-privilege Open Cloud key; configure the repository secret and variables.
+- [ ] Verify the Team Test API runner against a real published staging version.
 - [ ] Test solo, multiple clients, mobile layout, player joining mid-round, and server/client failure paths.
 - [ ] Improve the art, audio, lighting, camera, and onboarding after the core loop is proven.
 
@@ -67,7 +73,8 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - [ ] Connect a trusted MCP client to Roblox Studio.
 - [ ] Verify Studio read/edit/execute/playtest/log/screenshot capabilities in this project.
 - [ ] Keep Git as source of truth and reconcile Studio edits back into commits.
-- [ ] Investigate Roblox headless Studio availability and limitations; do not assume account access.
+- [x] Investigate Roblox Headless Studio early access and the newer Open Cloud Game Server API. The former still runs on the local PC; the latter is the preferred cloud runtime path for server smoke tests.
+- [ ] Connect a trusted MCP client to Roblox Studio only if local visual/client testing is needed.
 
 ### Phase 3 — Safe deployment
 
@@ -88,11 +95,13 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ## Verified project status (2026-12-30)
 
-- Main branch commit: `611c6193f5c3706450228b3a4f2400ef44f399e9`.
+- Main branch commit: `52f8ba2110e781a030d123bf43456044f6c7db23` (plus staging setup documentation commit `2aabd61db25a5f119289829163f7832a58423a66`).
 - Main branch Actions run #20 passed Python gameplay-contract checks, Luau 0.751 compilation, Rojo 7.8.1 installation, place build, and artifact upload.
 - The first-shift implementation from PR #2 has been merged into `main`.
 - It includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
-- Actions run #19 passed the PR build; run #20 passed again on `main` after merge.
+- Actions run #19 passed the first-shift PR build; run #20 passed on `main` after merge.
+- PR #3 added the optional Roblox Game Server API Team Test smoke runner and Luau smoke script. Its PR run #24 passed Python syntax checks, gameplay-contract tests, Luau compilation, Rojo build, and artifact upload; the PR was merged to `main`.
+- The optional Team Test job is currently skipped because no private staging place IDs or Open Cloud API key are configured. No Roblox server runtime test has yet run.
 - Studio runtime and multiplayer behavior have not yet been verified.
 - No Roblox experience is connected to Open Cloud.
 - No automated publishing is configured.
