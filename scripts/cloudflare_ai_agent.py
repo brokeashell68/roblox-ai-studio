@@ -57,8 +57,11 @@ def model(token,prompt):
     # while still requiring the exact two-field schema before any patch is considered.
     candidate=content.strip()
     if candidate.startswith("```"):
-      candidate=re.sub(r"^\\`\\`\\`(?:json)?\\s*", "", candidate, count=1, flags=re.IGNORECASE)
-      candidate=re.sub(r"\\s*\\`\\`\\`$", "", candidate, count=1)
+      candidate=candidate[3:].lstrip()
+      if candidate[:4].lower()=="json":
+        candidate=candidate[4:].lstrip()
+      if candidate.endswith("```"):
+        candidate=candidate[:-3].rstrip()
     parsed=None
     decoder=json.JSONDecoder()
     for index,char in enumerate(candidate):
