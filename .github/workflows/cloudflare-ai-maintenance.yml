@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "game/src/**"
+      - "scripts/cloudflare_ai_agent.py"
 permissions:
   actions: write
   contents: write
