@@ -11,7 +11,9 @@ The agent may propose one small improvement. Its patch is restricted to:
 - At most three files and 240 changed lines.
 - No file creation, deletion, or rename.
 
-The model cannot modify tests, scripts, workflows, dependencies, credentials, publishing, monetization, or repository permissions. The workflow validates Python tests, Luau compilation, and a Rojo build before pushing a branch and opening a pull request. It never merges or publishes. GitHub-native `workflow_dispatch` starts a formal validation run for the proposal PR.
+The OpenRouter agent cannot modify tests, scripts, workflows, dependencies, credentials, publishing, monetization, or repository permissions. It validates Python tests, Luau compilation, and a Rojo build before opening a proposal PR; it does not merge or publish. This is separate from the Cloudflare Workers AI workflow documented below.
+
+The opt-in Cloudflare Workers AI workflow (`.github/workflows/cloudflare-ai-maintenance.yml`) is restricted to one existing `game/src/` file and at most 80 changed lines. It validates the proposal before opening a PR, waits for the PR's independent GitHub Actions checks, verifies the exact PR head and unchanged `main` base, and then automatically squashes only that workflow's own PR. The resulting push to `main` runs the normal build. Private staging publishing and exact-version Team Test run only when the separate staging IDs and narrowly scoped Roblox API keys are configured. Production publishing is not enabled.
 
 ## Cost and limits
 
