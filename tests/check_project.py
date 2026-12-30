@@ -325,5 +325,11 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn("selectedRoom = nil", client)
         self.assertIn("selectedCategory = nil", client)
 
+
+    def test_cloudflare_agent_scope_validation_reports_actual_paths(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_scope_diagnostics")
+        source = (ROOT / "scripts/cloudflare_ai_agent.py").read_text(encoding="utf-8")
+        self.assertIn('detail=f"allowed={allowed!r}; changed={changed!r}; status={status!r}"', source)
+
 if __name__ == "__main__":
     unittest.main()
