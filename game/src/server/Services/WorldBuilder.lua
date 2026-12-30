@@ -88,7 +88,7 @@ local function buildHQ(root)
     part(hub, "RoofBeamB", Vector3.new(150, 2, 3), CFrame.new(0, 22, 35), C.panel)
     sign(hub, "HeadquartersSign", "RECOVERY OPERATIONS  /  HQ", Vector3.new(36, 8, 0.8), CFrame.new(0, 15, -58.7), C.cyan)
     local board = sign(hub, "ContractBoard", "EXPEDITION BOARD  /  SUNKEN STATION", Vector3.new(25, 12, 1), CFrame.new(-43, 8, -54), C.amber)
-    prompt(board, "ContractBoardPrompt", "Review contract", "Expedition board", 12)
+    local boardPrompt = prompt(board, "ContractBoardPrompt", "Review contract", "Expedition board", 12)
     part(hub, "BriefingTable", Vector3.new(18, 2, 8), CFrame.new(-43, 2, -34), C.metal, Enum.Material.DiamondPlate)
     part(hub, "PodDock", Vector3.new(36, 2, 34), CFrame.new(38, 0, 20), C.panel, Enum.Material.DiamondPlate)
     local beacon = part(hub, "DockBeacon", Vector3.new(2, 5, 2), CFrame.new(38, 4, 0), C.amber, Enum.Material.Neon)
@@ -98,7 +98,7 @@ local function buildHQ(root)
     spawn.Name, spawn.Size, spawn.CFrame = "HQSpawn", Vector3.new(8, 1, 8), CFrame.new(0, 2, 42)
     spawn.Anchored, spawn.Neutral, spawn.Transparency = true, true, 1
     spawn.Parent = hub
-    return { model = hub, seats = seats, spawn = spawn, pod = pod }
+    return { model = hub, seats = seats, spawn = spawn, pod = pod, boardPrompt = boardPrompt }
 end
 
 local function buildStation(root)
