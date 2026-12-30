@@ -30,6 +30,13 @@ jobs:
       - name: Validate project and gameplay contracts
         run: python -m unittest discover -s tests -p 'check_*.py' -v
 
+      - name: Lint GitHub Actions workflows
+        run: |
+          curl --fail --location --retry 3 --output actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          tar -xzf actionlint.tar.gz actionlint
+          chmod +x actionlint
+          ./actionlint .github/workflows/*.yml
+
       - name: Install pinned Luau compiler
         run: |
           curl --fail --location --retry 3 --output luau.zip https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip
