@@ -48,6 +48,7 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 - [x] GitHub repository and source layout.
 - [x] Enable weekly Dependabot updates for GitHub Actions dependencies.
+- [x] Add a weekly scheduled CI health check (staging deployment is excluded from scheduled runs).
 - [x] Add a pull-request review checklist template.
 - [x] Correct Python test discovery.
 - [x] Pin Rojo and build an .rbxlx artifact.
@@ -99,14 +100,16 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ## Verified project status (2026-12-30)
 
-- Main branch includes the first-shift prototype, optional Team Test runner, private staging setup guide, weekly Dependabot configuration, and pull-request template.
+- Main branch includes the first-shift prototype, private staging publisher and version-pinned Team Test runner, staging setup guide, weekly Dependabot configuration, scheduled CI health check, and pull-request template.
 - Main branch Actions run #20 passed Python gameplay-contract checks, Luau 0.751 compilation, Rojo 7.8.1 installation, place build, and artifact upload.
 - The first-shift implementation from PR #2 has been merged into `main`.
 - It includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
 - Actions run #19 passed the first-shift PR build; run #20 passed on `main` after merge.
 - PR #3 added the optional Roblox Game Server API Team Test smoke runner and Luau smoke script. Its PR run #24 passed Python syntax checks, gameplay-contract tests, Luau compilation, Rojo build, and artifact upload; the PR was merged to `main`.
-- Actions run #29 verified Python automation syntax, six Python contract tests, Luau compilation of game and smoke-test scripts, Rojo build, and artifact upload. The optional Team Test job was skipped because no private staging place IDs or Open Cloud API key are configured. No Roblox server runtime test has yet run.
-- Dependabot is configured to check GitHub Actions dependencies weekly; the PR template includes CI, runtime, and safety review checks.
+- Actions run #40 passed Python syntax and contract tests, Luau compilation, Rojo build, and artifact upload for the private staging pipeline. The staging publish-and-test job was skipped because staging IDs and keys are not configured.
+- Dependabot created and passed PRs updating checkout, setup-python, and upload-artifact; all three were merged. The artifact download action was independently verified at v8.0.2.
+- A weekly CI health check is scheduled; it validates and builds only, and never publishes to staging.
+- No Roblox experience or API keys have been configured yet. No real Roblox server runtime test has run.
 - Studio runtime and multiplayer behavior have not yet been verified.
 - No Roblox experience is connected to Open Cloud.
 - No automated publishing is configured.
