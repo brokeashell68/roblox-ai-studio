@@ -4,15 +4,17 @@ This setup is optional. It enables GitHub Actions to run a real Roblox server sm
 
 ## What it does
 
-The workflow uses Roblox's Game Server API to:
+After the normal Python, Luau, and Rojo checks pass on a push to `main`, the workflow:
 
-1. Start a temporary `TEAM_TEST` server for the private staging experience.
-2. Execute `tests/roblox_team_test_smoke.luau` on that server.
-3. Check the facility, spawn, remotes, anomaly prop changes, and active round state.
-4. Read task logs and fail on errors.
-5. Stop the temporary server.
+1. Publishes the exact `.rbxlx` build to the separate private staging place using Roblox's Assets API.
+2. Polls the publish operation and captures the new place version.
+3. Starts a temporary `TEAM_TEST` server pinned to that exact version.
+4. Executes `tests/roblox_team_test_smoke.luau` on that server.
+5. Checks the facility, spawn, remotes, anomaly prop changes, and active round state.
+6. Reads task logs and fails on errors.
+7. Stops the temporary server.
 
-It never starts a `TEAM_CREATE` server, saves changes, or publishes anything. The API is currently experimental/beta and may change. See the [official Creator Hub API reference](https://create.roblox.com/docs/cloud/reference/features/luau-execution) and [Roblox's beta announcement](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788).
+This publishes new versions only inside the separate private staging experience. It never changes the experience's privacy settings, starts a `TEAM_CREATE` server, or publishes to production. The Game Server API is experimental/beta and may change. See the [official Creator Hub API reference](https://create.roblox.com/docs/cloud/reference/features/luau-execution) and [Roblox's beta announcement](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788).
 
 ## One-time Roblox setup
 
@@ -28,13 +30,13 @@ It never starts a `TEAM_CREATE` server, saves changes, or publishes anything. Th
    - `ROBLOX_STAGING_UNIVERSE_ID` — the staging Universe ID.
    - `ROBLOX_STAGING_PLACE_ID` — the staging Start Place ID.
 
-The API key is used only by the main-branch Team Test job. Pull-request jobs do not receive it. The runner uses `TEAM_TEST`, whose task scripts do not receive forwarded Open Cloud scopes.
+The two keys are used only by the main-branch private staging job. Pull-request jobs do not receive either key. The publishing key can publish only to the private staging universe. The Team Test runner uses `TEAM_TEST`, whose task scripts do not receive forwarded Open Cloud scopes.
 
-## Important version limitation
+## Version and privacy behavior
 
-The Team Test job starts the **latest published staging version**. It does not automatically publish the current GitHub artifact. Until a separately approved staging-deploy workflow is implemented, publish the reviewed artifact to the private staging experience manually before relying on the runtime result for that code revision.
+Every successful main-branch build is published to the separate staging place, and the Team Test server is started against the exact returned place version. This is automatic only after you deliberately configure both staging ID variables and both scoped secrets. The staging experience must remain private. The publishing key is scoped to that staging universe and cannot publish to a separate production universe.
 
-The automated build and Luau compiler checks run on every pull request and main push even when staging is not configured. The Team Test job is skipped until both staging ID variables are present.
+The automated build and Luau compiler checks run on every pull request and main push even when staging is not configured. The private staging publish-and-test job is skipped until both staging ID variables are present; if IDs are configured but a required secret is missing, the job fails rather than silently skipping.
 
 ## What this test does not prove
 
