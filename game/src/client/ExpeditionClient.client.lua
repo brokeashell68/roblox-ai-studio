@@ -106,7 +106,10 @@ readyButton.Activated:Connect(function()
     end
 end)
 
-boardOpened.OnClientEvent:Connect(function()\n    boardOpen = true\n    if latestState then applyState(latestState) end\nend)\n\nstateEvent.OnClientEvent:Connect(function(state)
+boardOpened.OnClientEvent:Connect(function()
+    boardOpen = true\n    if latestState then applyState(latestState) end\nend)
+
+stateEvent.OnClientEvent:Connect(function(state)
     if state.phase == "Departing" and (not latestState or latestState.phase ~= "Departing") then
         fade.Visible, fade.BackgroundTransparency = true, 1
         TweenService:Create(fade, TweenInfo.new(0.45), { BackgroundTransparency = 0 }):Play()
