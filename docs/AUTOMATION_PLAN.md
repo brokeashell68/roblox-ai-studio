@@ -17,7 +17,7 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 5. **Luau compilation is part of CI.** The workflow pins the official Luau 0.751 release and compiles every source file before the Rojo build. Run #20 verified this step.
 6. **Roblox Game Server API provides cloud server testing.** The experimental Open Cloud Game Server API can start a `TEAM_TEST` server without Studio, execute Luau tasks, return results/logs, and stop the server. It requires a published staging place and a universe-scoped API key with only `universe.place.luau-execution-session` read/write permissions. Use `TEAM_TEST`, never `TEAM_CREATE`, for CI checks. It is beta/experimental.
 7. **Roblox Studio MCP and Headless Studio are local.** Studio MCP supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. Headless Studio is an early-access local process for Windows/macOS, still requiring the owner's signed-in computer and a connected MCP client. It is not a cloud Studio instance that runs while the PC is off.
-8. **Ropilot is not selected.** Its current free tier provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription for BYO inference; the AI-included plan costs $20/month. It also requires its desktop app and Roblox Studio, so it does not meet the PC-off cloud-first requirement. Revisit only if those constraints change.
+8. **Ropilot is not selected.** Its current BYO-AI free plan provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription; the AI-included plan is $20/month. New users may receive one-time starter credits, but that is not a recurring $0 plan. It requires its desktop app and Roblox Studio, so it does not meet the PC-off requirement. [Official pricing](https://ropilot.ai/pricing).
 9. **Roblox Open Cloud publishing is a future deployment path.** A narrowly scoped user-owned key may be stored as a GitHub Actions secret after the experience exists. Do not create or expose a key until publishing is being implemented.
 10. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
 11. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
@@ -47,6 +47,8 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 ### Phase 0 — CI foundation
 
 - [x] GitHub repository and source layout.
+- [x] Enable weekly Dependabot updates for GitHub Actions dependencies.
+- [x] Add a pull-request review checklist template.
 - [x] Correct Python test discovery.
 - [x] Pin Rojo and build an .rbxlx artifact.
 - [x] Upload the build artifact from GitHub Actions.
@@ -68,8 +70,9 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ### Phase 2 — AI development and Studio bridge
 
-- [x] Compare Ropilot and CodeLazr at a product-capability level. Ropilot fails the PC-off and free-inference constraints. CodeLazr offers browser-based GitHub edits with free models but has no shell or execution sandbox; it depends on CI for tests and does not provide continuous autonomous operation. Do not grant it repository access until its data handling is independently satisfactory.
-- [ ] Keep the existing GitHub integration as the primary code-edit path; only add a third-party agent if it demonstrably reduces manual work enough to justify its repository access.
+- [x] Compare Ropilot, CodeLazr, and GitHub Copilot. Ropilot fails the PC-off and recurring $0 inference constraints. CodeLazr offers a $0 browser agent using free models, reads/edits GitHub repositories, stages diffs, and can use CI errors for bounded retries; it has no shell or execution sandbox, tasks have time limits, and timeout can commit changes. It is not a persistent scheduled agent. Do not connect it until repository OAuth scope and third-party model data handling are acceptable. [CodeLazr limits](https://www.codelazr.com/limits) · [CodeLazr terms](https://www.codelazr.com/terms). GitHub Copilot Free includes limited AI credits, but Copilot cloud-agent access is not a dependable unlimited automation backend. [Copilot plans](https://docs.github.com/en/copilot/get-started/plans).
+- [ ] Keep the existing GitHub integration as the primary code-edit path; evaluate CodeLazr only if the user explicitly authorizes its GitHub OAuth app and third-party model processing.
+- [ ] Investigate a tightly constrained GitHub Actions AI cycle only after a free inference provider with acceptable data handling is verified.
 - [ ] Connect a trusted MCP client to Roblox Studio.
 - [ ] Verify Studio read/edit/execute/playtest/log/screenshot capabilities in this project.
 - [ ] Keep Git as source of truth and reconcile Studio edits back into commits.
@@ -95,13 +98,14 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ## Verified project status (2026-12-30)
 
-- Main branch commit: `52f8ba2110e781a030d123bf43456044f6c7db23` (plus staging setup documentation commit `2aabd61db25a5f119289829163f7832a58423a66`).
+- Main branch includes the first-shift prototype, optional Team Test runner, private staging setup guide, weekly Dependabot configuration, and pull-request template.
 - Main branch Actions run #20 passed Python gameplay-contract checks, Luau 0.751 compilation, Rojo 7.8.1 installation, place build, and artifact upload.
 - The first-shift implementation from PR #2 has been merged into `main`.
 - It includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
 - Actions run #19 passed the first-shift PR build; run #20 passed on `main` after merge.
 - PR #3 added the optional Roblox Game Server API Team Test smoke runner and Luau smoke script. Its PR run #24 passed Python syntax checks, gameplay-contract tests, Luau compilation, Rojo build, and artifact upload; the PR was merged to `main`.
-- The optional Team Test job is currently skipped because no private staging place IDs or Open Cloud API key are configured. No Roblox server runtime test has yet run.
+- Actions run #29 verified Python automation syntax, six Python contract tests, Luau compilation of game and smoke-test scripts, Rojo build, and artifact upload. The optional Team Test job was skipped because no private staging place IDs or Open Cloud API key are configured. No Roblox server runtime test has yet run.
+- Dependabot is configured to check GitHub Actions dependencies weekly; the PR template includes CI, runtime, and safety review checks.
 - Studio runtime and multiplayer behavior have not yet been verified.
 - No Roblox experience is connected to Open Cloud.
 - No automated publishing is configured.
