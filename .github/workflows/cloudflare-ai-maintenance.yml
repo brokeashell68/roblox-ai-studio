@@ -1,0 +1,96 @@
+name: Cloudflare AI maintenance proposals
+on:
+  schedule:
+    - cron: "41 4 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: cloudflare-ai-maintenance
+  cancel-in-progress: false
+jobs:
+  propose:
+    if: ${ vars.CLOUDFLARE_AI_AGENT_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Check required secret exists
+        env:
+          WORKER_TOKEN: ${ secrets.CLOUDFLARE_WORKER_AUTH_TOKEN }}
+        run: |
+          if [ -z "$WORKER_TOKEN" ]; then
+            echo "::error::Add CLOUDFLARE_WORKER_AUTH_TOKEN as a repository Actions secret."
+            exit 1
+          fi
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Ask Cloudflare AI for one bounded proposal
+        id: agent
+        env:
+          CLOUDFLARE_WORKER_AUTH_TOKEN: ${ secrets.CLOUDFLARE_WORKER_AUTH_TOKEN }}
+        run: python scripts/cloudflare_ai_agent.py
+      - name: Stop when no safe change is proposed
+        if: steps.agent.outputs.changed != 'true'
+        run: echo "No safe change was proposed; no branch or pull request will be created."
+      - name: Validate proposal
+        if: steps.agent.outputs.changed == 'true'
+        run: |
+          python -m py_compile scripts/cloudflare_ai_agent.py scripts/ai_maintenance_agent.py scripts/publish_roblox_staging.py scripts/roblox_team_test.py tests/check_project.py
+          python -m unittest discover -s tests -p 'check_*.py' -v
+          curl --fail --location --retry 3 --output actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          tar -xzf actionlint.tar.gz actionlint
+          chmod +x actionlint
+          ./actionlint .github/workflows/*.yml
+          curl --fail --location --retry 3 --output luau.zip https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip
+          mkdir -p luau-bin
+          unzip -q luau.zip -d luau-bin
+          chmod +x luau-bin/luau-compile
+          while IFS= read -r -d '' file; do
+            echo "Compiling $file"
+            ./luau-bin/luau-compile "$file" >/dev/null
+          done < <(find game/src tests -type f \( -name '*.lua' -o -name '*.luau' \) -print0)
+          curl --fail --location --retry 3 --output rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          unzip -q rojo.zip
+          chmod +x rojo
+          mkdir -p dist
+          ./rojo build default.project.json -o dist/RobloxAIStudio.rbxlx
+          git diff --check
+      - name: Create proposal branch
+        if: steps.agent.outputs.changed == 'true'
+        env:
+          SUMMARY: ${ steps.agent.outputs.summary }}
+        run: |
+          BRANCH="cloudflare-ai/proposal-$GITHUB_RUN_ID"
+          git checkout -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/src docs
+          git commit -m "Cloudflare AI: $SUMMARY"
+      - name: Push proposal branch
+        if: steps.agent.outputs.changed == 'true'
+        run: git push origin "cloudflare-ai/proposal-$GITHUB_RUN_ID"
+      - name: Open review pull request
+        if: steps.agent.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${ github.token }}
+          SUMMARY: ${ steps.agent.outputs.summary }}
+        run: |
+          BODY=$(cat <<EOF
+          Cloudflare Workers AI generated this proposal from the explicitly allowlisted public repository files.
+
+          **Summary:** $SUMMARY
+
+          The patch was restricted to existing files under game/src/ and docs/, at most three files and 240 changed lines. Python tests, actionlint, Luau compilation, and a Rojo build passed before this PR was opened.
+
+          This PR has not been merged or published. Review the diff and playtest in Roblox Studio before merging.
+          EOF
+          )
+          gh pr create --base main --head "cloudflare-ai/proposal-$GITHUB_RUN_ID" --title "Cloudflare AI: $SUMMARY" --body "$BODY"
