@@ -14,9 +14,9 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 2. **GitHub's existing integration edits and inspects the repository.** Routine file commits are made through the GitHub connection. Do not use Composio for routine GitHub work when the GitHub connection already handles it.
 3. **GitHub Actions triggers automatically on pushes to main and pull requests targeting main.** Normal development does not need a separate workflow_dispatch call.
 4. **Rojo builds the place from source.** The CI workflow uses pinned Rojo 7.8.1 and uploads an .rbxlx artifact.
-5. **Luau compilation is being added to CI.** The feature branch pins the official Luau 0.751 release and compiles each source file before the Rojo build. Verify the actual run before treating this as established.
+5. **Luau compilation is part of CI.** The workflow pins the official Luau 0.751 release and compiles every source file before the Rojo build. Run #20 verified this step.
 6. **Roblox Studio MCP is local.** It is built into Studio and supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. It requires Studio and a connected MCP client on the owner's computer; it is not a cloud Studio instance that runs with the PC off.
-7. **Ropilot remains optional and unselected.** Its current free limits, inference requirements, privacy terms, and automation capabilities must be rechecked before recommending it. Do not rely on old plan details.
+7. **Ropilot is not selected.** Its current free tier provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription for BYO inference; the AI-included plan costs $20/month. It also requires its desktop app and Roblox Studio, so it does not meet the PC-off cloud-first requirement. Revisit only if those constraints change.
 8. **Roblox Open Cloud is the future deployment path.** A narrowly scoped user-owned key may be stored as a GitHub Actions secret after the experience exists. Do not create or expose a key until publishing is being implemented.
 9. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
 10. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
@@ -26,7 +26,7 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 - Repository validation, Luau compilation, and Rojo builds on every push and pull request.
 - Artifact upload for review and later approved publishing.
 - Scheduled repository health reports and release notes.
-- AI-assisted code changes when a suitable authorized cloud agent is established.
+- AI-assisted code changes through a vetted browser/cloud agent, if its privacy and repository permissions are acceptable.
 - Approved Open Cloud publishing after credentials and target experience are configured.
 
 ## What still needs Studio or human oversight
@@ -47,7 +47,7 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - [x] Correct Python test discovery.
 - [x] Pin Rojo and build an .rbxlx artifact.
 - [x] Upload the build artifact from GitHub Actions.
-- [ ] Verify pinned Luau compiler installation and source compilation on the current feature branch.
+- [x] Verify pinned Luau compiler installation and source compilation in Actions run #20.
 - [ ] Add formatting and static analysis only after validating compatibility with Roblox engine globals and project conventions.
 
 ### Phase 1 — First playable slice
@@ -62,8 +62,8 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ### Phase 2 — AI development and Studio bridge
 
-- [ ] Compare currently available $0 cloud coding agents; verify repo access scope, privacy, free limits, and whether the service can work while the PC is off.
-- [ ] Revisit Ropilot only if its current pricing and privacy meet the constraints.
+- [x] Compare Ropilot and CodeLazr at a product-capability level. Ropilot fails the PC-off and free-inference constraints. CodeLazr offers browser-based GitHub edits with free models but has no shell or execution sandbox; it depends on CI for tests and does not provide continuous autonomous operation. Do not grant it repository access until its data handling is independently satisfactory.
+- [ ] Keep the existing GitHub integration as the primary code-edit path; only add a third-party agent if it demonstrably reduces manual work enough to justify its repository access.
 - [ ] Connect a trusted MCP client to Roblox Studio.
 - [ ] Verify Studio read/edit/execute/playtest/log/screenshot capabilities in this project.
 - [ ] Keep Git as source of truth and reconcile Studio edits back into commits.
@@ -88,11 +88,11 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ## Verified project status (2026-12-30)
 
-- Main branch commit: `86f5751ed076560ec3c5b3fe4d59a1afd29f445b`.
-- Main branch Actions run #14 passed Python scaffold checks, Rojo installation, place build, and artifact upload.
-- The first-shift implementation is in PR #2, branch `feature/playable-first-shift`.
-- PR #2 includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
-- PR #2's first observed CI run is #15; its result must be inspected before merging.
+- Main branch commit: `611c6193f5c3706450228b3a4f2400ef44f399e9`.
+- Main branch Actions run #20 passed Python gameplay-contract checks, Luau 0.751 compilation, Rojo 7.8.1 installation, place build, and artifact upload.
+- The first-shift implementation from PR #2 has been merged into `main`.
+- It includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
+- Actions run #19 passed the PR build; run #20 passed again on `main` after merge.
 - Studio runtime and multiplayer behavior have not yet been verified.
 - No Roblox experience is connected to Open Cloud.
 - No automated publishing is configured.
