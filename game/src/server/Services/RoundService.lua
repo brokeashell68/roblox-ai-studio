@@ -53,6 +53,7 @@ local function publicState()
         remaining = remainingSeconds(),
         hint = currentHint,
         teamScore = teamScore,
+        targetAnomalies = GameConfig.AnomaliesPerRound,
         mistakes = mistakes,
         maxMistakes = GameConfig.MaxMistakes,
         result = result,

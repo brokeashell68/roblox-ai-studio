@@ -130,8 +130,8 @@ feedbackLabel.TextColor3 = Color3.fromRGB(170, 190, 210)
 local function applyState(state)
     local previousPhase = latestState and latestState.phase
     latestState = state
-    statusLabel.Text = string.format("%s   |   %ds   |   Correct: %d   |   Errors: %d/%d",
-        state.phase, state.remaining or 0, state.teamScore or 0, state.mistakes or 0, state.maxMistakes or 3)
+    statusLabel.Text = string.format("%s   |   %ds   |   Found: %d/%d   |   Errors: %d/%d",
+        state.phase, state.remaining or 0, state.teamScore or 0, state.targetAnomalies or 1, state.mistakes or 0, state.maxMistakes or 3)
     hintLabel.Text = state.hint or ""
 
     if state.phase == "Active" and previousPhase ~= "Active" then
