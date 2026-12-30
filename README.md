@@ -4,7 +4,7 @@ An AI-assisted Roblox experience project. GitHub is the source of truth; GitHub 
 
 ## Current prototype
 
-The first playable slice is being built around a short anomaly-inspection shift:
+The first playable prototype now contains a short anomaly-inspection shift:
 
 - Three inspectable facility rooms: Control Room, Security Office, and Entrance.
 - Three visual anomalies represented by real changes to facility props.
@@ -46,4 +46,4 @@ Never commit Roblox cookies, API keys, access tokens, or other secrets. Never au
 
 ## Current status
 
-The CI pipeline has passed a Rojo build on `main`. The first-shift gameplay implementation is in development on a feature branch and has not yet been merged or tested in Studio. No Roblox experience has been published.
+The first-shift prototype is merged into `main`. GitHub Actions run #20 passed Python checks, Luau compilation, the Rojo build, and artifact upload. The prototype has not yet been runtime-tested in Roblox Studio or multiplayer. No Roblox experience has been published.
