@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
 
       - name: Compile Python automation scripts
-        run: python -m py_compile scripts/roblox_team_test.py tests/check_project.py
+        run: python -m py_compile scripts/publish_roblox_staging.py scripts/roblox_team_test.py tests/check_project.py
 
       - name: Validate project and gameplay contracts
         run: python -m unittest discover -s tests -p 'check_*.py' -v
@@ -63,8 +63,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  roblox-staging-team-test:
-    name: Roblox staging Team Test smoke test
+  roblox-staging-publish-and-test:
+    name: Publish private staging and run Team Test
     needs: validate-and-build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ROBLOX_STAGING_UNIVERSE_ID != '' && vars.ROBLOX_STAGING_PLACE_ID != ''
     runs-on: ubuntu-latest
@@ -77,9 +77,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run cloud Team Test smoke test
+      - name: Download built Roblox place
+        uses: actions/download-artifact@v4
+        with:
+          name: roblox-place
+          path: dist
+
+      - name: Publish build to private staging
+        id: publish
+        env:
+          ROBLOX_STAGING_PUBLISH_API_KEY: ${{ secrets.ROBLOX_STAGING_PUBLISH_API_KEY }}
+          ROBLOX_STAGING_PLACE_ID: ${{ vars.ROBLOX_STAGING_PLACE_ID }}
+          ROBLOX_STAGING_PLACE_FILE: dist/RobloxAIStudio.rbxlx
+        run: python scripts/publish_roblox_staging.py
+
+      - name: Run cloud Team Test against the exact published version
         env:
           ROBLOX_STAGING_OPEN_CLOUD_API_KEY: ${{ secrets.ROBLOX_STAGING_OPEN_CLOUD_API_KEY }}
           ROBLOX_STAGING_UNIVERSE_ID: ${{ vars.ROBLOX_STAGING_UNIVERSE_ID }}
           ROBLOX_STAGING_PLACE_ID: ${{ vars.ROBLOX_STAGING_PLACE_ID }}
+          ROBLOX_STAGING_PLACE_VERSION: ${{ steps.publish.outputs.place_version }}
         run: python scripts/roblox_team_test.py
