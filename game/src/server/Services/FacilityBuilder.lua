@@ -29,6 +29,7 @@ local function addSign(parent, text, position, size)
     gui.Parent = board
 
     local label = Instance.new("TextLabel")
+    label.Name = "Display"
     label.Size = UDim2.fromScale(1, 1)
     label.BackgroundTransparency = 1
     label.Text = text
@@ -50,7 +51,10 @@ local function buildRoom(root, room)
     makePart(model, "LeftWall", Vector3.new(1, 10, 30), Vector3.new(x - 17, 5, 0), Color3.fromRGB(34, 43, 54), Enum.Material.Metal)
     makePart(model, "RightWall", Vector3.new(1, 10, 30), Vector3.new(x + 17, 5, 0), Color3.fromRGB(34, 43, 54), Enum.Material.Metal)
     makePart(model, "CeilingLight", Vector3.new(10, 0.3, 3), Vector3.new(x, 9.5, -2), Color3.fromRGB(255, 244, 205), Enum.Material.Neon)
-    addSign(model, room.Label, Vector3.new(x, 8.2, -14.0), Vector3.new(14, 2, 0.5))
+    local roomSign = addSign(model, room.Label, Vector3.new(x, 8.2, -14.0), Vector3.new(14, 2, 0.5))
+    if room.Id == "entrance" then
+        roomSign.Name = "WelcomeSign"
+    end
 
     if room.Id == "control_room" then
         local desk = makePart(model, "ControlDesk", Vector3.new(12, 3, 3), Vector3.new(x, 2, -3), Color3.fromRGB(75, 53, 39), Enum.Material.Wood)
@@ -69,11 +73,32 @@ local function buildRoom(root, room)
         clockLabel.Font = Enum.Font.Code
         clockLabel.TextScaled = true
         clockLabel.Parent = clockGui
+
+        local monitor = makePart(model, "CameraMonitor", Vector3.new(8, 4, 0.5), Vector3.new(x + 10, 5.3, -14.0), Color3.fromRGB(12, 18, 24), Enum.Material.Metal)
+        local monitorGui = Instance.new("SurfaceGui")
+        monitorGui.Face = Enum.NormalId.Back
+        monitorGui.CanvasSize = Vector2.new(500, 250)
+        monitorGui.Parent = monitor
+        local monitorLabel = Instance.new("TextLabel")
+        monitorLabel.Name = "Display"
+        monitorLabel.Size = UDim2.fromScale(1, 1)
+        monitorLabel.BackgroundTransparency = 1
+        monitorLabel.Text = "CAM 01  /  NORMAL"
+        monitorLabel.TextColor3 = Color3.fromRGB(95, 255, 160)
+        monitorLabel.Font = Enum.Font.Code
+        monitorLabel.TextScaled = true
+        monitorLabel.Parent = monitorGui
         desk:SetAttribute("Prop", true)
     elseif room.Id == "security_office" then
         makePart(model, "Desk", Vector3.new(10, 3, 3), Vector3.new(x, 2, -4), Color3.fromRGB(75, 53, 39), Enum.Material.Wood)
         local chair = makePart(model, "OfficeChair", Vector3.new(2, 3, 2), Vector3.new(x, 2, 1), Color3.fromRGB(25, 31, 40), Enum.Material.Metal)
         chair:SetAttribute("NormalProp", true)
+        chair:SetAttribute("NormalPosition", chair.Position)
+
+        local cabinet = makePart(model, "FileCabinet", Vector3.new(4, 5, 3), Vector3.new(x + 10, 2.5, -5), Color3.fromRGB(75, 86, 96), Enum.Material.Metal)
+        local drawer = makePart(model, "CabinetDrawer", Vector3.new(3.2, 1, 0.25), Vector3.new(x + 10, 2.6, -3.35), Color3.fromRGB(105, 116, 126), Enum.Material.Metal)
+        drawer:SetAttribute("NormalPosition", drawer.Position)
+        cabinet:SetAttribute("Prop", true)
     else
         makePart(model, "ReceptionDesk", Vector3.new(12, 3, 3), Vector3.new(x, 2, -4), Color3.fromRGB(75, 53, 39), Enum.Material.Wood)
         local badge = makePart(model, "VisitorBadgeBoard", Vector3.new(5, 4, 0.5), Vector3.new(x, 4, -13.8), Color3.fromRGB(28, 63, 90), Enum.Material.Metal)
@@ -91,6 +116,9 @@ local function buildRoom(root, room)
         badgeLabel.Font = Enum.Font.GothamBold
         badgeLabel.TextScaled = true
         badgeLabel.Parent = badgeGui
+
+        local entryLight = makePart(model, "EntryStatusLight", Vector3.new(1.2, 1.2, 1.2), Vector3.new(x + 10, 5, -5), Color3.fromRGB(70, 255, 120), Enum.Material.Neon)
+        entryLight.Shape = Enum.PartType.Ball
     end
 end
 
@@ -121,6 +149,18 @@ function FacilityBuilder.Build()
     return root
 end
 
+local function setHidden(part, hidden)
+    if not part then
+        return
+    end
+    part.Transparency = hidden and 1 or 0
+    part.CanCollide = not hidden
+    local gui = part:FindFirstChildWhichIsA("SurfaceGui")
+    if gui then
+        gui.Enabled = not hidden
+    end
+end
+
 function FacilityBuilder.ApplyAnomaly(anomalyId)
     local root = workspace:FindFirstChild("NightShiftFacility")
     if not root then
@@ -133,27 +173,57 @@ function FacilityBuilder.ApplyAnomaly(anomalyId)
 
     if control then
         local clock = control:FindFirstChild("WallClock")
-        local display = clock and clock:FindFirstChildWhichIsA("SurfaceGui") and clock:FindFirstChildWhichIsA("SurfaceGui"):FindFirstChild("Display")
-        if display then
-            display.Text = anomalyId == "clock_wrong_time" and "SHIFT TIME  09:47" or clock:GetAttribute("NormalText")
+        local clockGui = clock and clock:FindFirstChildWhichIsA("SurfaceGui")
+        local clockDisplay = clockGui and clockGui:FindFirstChild("Display")
+        setHidden(clock, anomalyId == "clock_missing")
+        if clockDisplay then
+            clockDisplay.Text = anomalyId == "clock_wrong_time" and "SHIFT TIME  09:47" or clock:GetAttribute("NormalText")
         end
+
+        local monitor = control:FindFirstChild("CameraMonitor")
+        local monitorGui = monitor and monitor:FindFirstChildWhichIsA("SurfaceGui")
+        local monitorDisplay = monitorGui and monitorGui:FindFirstChild("Display")
+        if monitorDisplay then
+            monitorDisplay.Text = anomalyId == "monitor_offline" and "CAM 01  /  SIGNAL LOST" or "CAM 01  /  NORMAL"
+            monitorDisplay.TextColor3 = anomalyId == "monitor_offline" and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(95, 255, 160)
+        end
+
+        local ceilingLight = control:FindFirstChild("CeilingLight")
+        setHidden(ceilingLight, anomalyId == "ceiling_light_off")
     end
 
     if security then
         local chair = security:FindFirstChild("OfficeChair")
         if chair then
-            chair.Transparency = anomalyId == "chair_missing" and 1 or 0
-            chair.CanCollide = anomalyId ~= "chair_missing"
+            setHidden(chair, anomalyId == "chair_missing")
+            local normalPosition = chair:GetAttribute("NormalPosition")
+            if normalPosition then
+                chair.Position = anomalyId == "chair_moved" and normalPosition + Vector3.new(3, 0, 0) or normalPosition
+            end
+        end
+
+        local drawer = security:FindFirstChild("CabinetDrawer")
+        if drawer then
+            local normalPosition = drawer:GetAttribute("NormalPosition")
+            if normalPosition then
+                drawer.Position = anomalyId == "cabinet_open" and normalPosition + Vector3.new(0, 0, 1.2) or normalPosition
+            end
         end
     end
 
     if entrance then
         local badge = entrance:FindFirstChild("VisitorBadgeBoard")
-        local gui = badge and badge:FindFirstChildWhichIsA("SurfaceGui")
-        local display = gui and gui:FindFirstChild("Display")
-        if display then
-            display.Text = anomalyId == "visitor_wrong_badge" and "VISITOR  /  REVOKED" or badge:GetAttribute("NormalText")
-            display.TextColor3 = anomalyId == "visitor_wrong_badge" and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 255, 255)
+        local badgeGui = badge and badge:FindFirstChildWhichIsA("SurfaceGui")
+        local badgeDisplay = badgeGui and badgeGui:FindFirstChild("Display")
+        setHidden(badge, anomalyId == "badge_missing")
+        if badgeDisplay then
+            badgeDisplay.Text = anomalyId == "visitor_wrong_badge" and "VISITOR  /  REVOKED" or badge:GetAttribute("NormalText")
+            badgeDisplay.TextColor3 = anomalyId == "visitor_wrong_badge" and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 255, 255)
+        end
+
+        local entryLight = entrance:FindFirstChild("EntryStatusLight")
+        if entryLight then
+            entryLight.Color = anomalyId == "entry_light_red" and Color3.fromRGB(255, 55, 55) or Color3.fromRGB(70, 255, 120)
         end
     end
 end
