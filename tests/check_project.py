@@ -43,6 +43,7 @@ class ProjectScaffoldTests(unittest.TestCase):
             ROOT / "tests/roblox_team_test_smoke.luau",
             ROOT / "scripts/roblox_team_test.py",
             ROOT / "scripts/publish_roblox_staging.py",
+            ROOT / "scripts/ai_maintenance_agent.py",
         ]
         for path in required:
             with self.subTest(path=str(path)):
@@ -178,6 +179,37 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertEqual(calls[0], ("POST", "/universes/1/places/2/versions/17/game-servers"))
         self.assertIn(("POST", "/universes/1/places/2/game-servers/job-abc/tasks"), calls)
         self.assertEqual(calls[-1], ("DELETE", "/universes/1/places/2/versions/17/game-servers/job-abc"))
+
+    def test_ai_agent_rejects_workflow_and_test_file_patches(self):
+        agent = load_module(ROOT / "scripts/ai_maintenance_agent.py", "ai_maintenance_agent")
+        forbidden = [
+            ".github/workflows/validate.yml",
+            "tests/check_project.py",
+            "scripts/roblox_team_test.py",
+        ]
+        for path in forbidden:
+            patch_text = (
+                f"diff --git a/{path} b/{path}\n"
+                f"--- a/{path}\n+++ b/{path}\n"
+                "@@ -1 +1 @@\n-old\n+new\n"
+            )
+            with self.subTest(path=path):
+                with self.assertRaisesRegex(RuntimeError, "forbidden"):
+                    agent.validate_and_apply_patch(patch_text)
+
+    def test_ai_agent_redacts_secret_like_values_from_failure_logs(self):
+        agent = load_module(ROOT / "scripts/ai_maintenance_agent.py", "ai_maintenance_agent_redaction")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            log_path = Path(temp_dir) / "failure.log"
+            log_path.write_text("api_key=supersecret\nstatus=401\n", encoding="utf-8")
+            with patch.dict(os.environ, {"AI_AGENT_FAILURE_LOG": str(log_path)}):
+                redacted = agent.load_failure_log()
+        self.assertNotIn("supersecret", redacted)
+        self.assertIn("[REDACTED]", redacted)
+
+    def test_ai_agent_empty_patch_is_a_noop(self):
+        agent = load_module(ROOT / "scripts/ai_maintenance_agent.py", "ai_maintenance_agent_noop")
+        self.assertEqual(agent.validate_and_apply_patch(""), [])
 
     def test_team_test_runner_rejects_partial_configuration(self):
         env = os.environ.copy()
