@@ -78,7 +78,7 @@ jobs:
           python-version: "3.12"
 
       - name: Download built Roblox place
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           name: roblox-place
           path: dist
