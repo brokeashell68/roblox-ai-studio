@@ -7,7 +7,8 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("ExpeditionState")
 local getState = remotes:WaitForChild("GetExpeditionState")
 local chooseContract = remotes:WaitForChild("ChooseContract")
-local setReady = remotes:WaitForChild("SetReady")\nlocal boardOpened = remotes:WaitForChild("ContractBoardOpened")
+local setReady = remotes:WaitForChild("SetReady")
+local boardOpened = remotes:WaitForChild("ContractBoardOpened")
 
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "ExpeditionHUD", false, true
@@ -96,7 +97,11 @@ end
 contractButton.Activated:Connect(function()
     local ok, result = pcall(function() return chooseContract:InvokeServer("sunken_station_relay") end)
     if not ok or not result.success then objectiveLabel.Text = "Contract selection failed. Try again."
-    else\n        boardOpen = false\n        contractButton.Visible = false\n        objectiveLabel.Text = "Contract selected. Board the pod and take a seat."\n    end
+    else
+        boardOpen = false
+        contractButton.Visible = false
+        objectiveLabel.Text = "Contract selected. Board the pod and take a seat."
+    end
 end)
 
 readyButton.Activated:Connect(function()
