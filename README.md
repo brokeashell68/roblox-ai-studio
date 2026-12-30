@@ -36,7 +36,7 @@ This is an early prototype, not a finished or playtested release. The next requi
 2. Run Python checks, Luau compilation, and Rojo build in GitHub Actions.
 3. Review the generated `.rbxlx` artifact.
 4. Playtest in Roblox Studio for physics, visuals, UI, replication, and multiplayer behavior.
-5. Merge only after CI passes and the change is reviewed.
+5. Merge only after CI passes. The opt-in Cloudflare AI proposal workflow can automatically merge its own single-file proposal only after its PR checks pass and the base branch is confirmed unchanged.
 
 A push to `main` automatically triggers the GitHub Actions workflow. No separate Composio workflow dispatch is needed for normal development.
 
@@ -46,8 +46,8 @@ Open the downloaded `roblox-place` artifact from a successful Actions run in Rob
 
 ## Security and monetization
 
-Never commit Roblox cookies, API keys, access tokens, or other secrets. Never automate fake visits, playtime, referrals, engagement, or purchases. No publishing or monetization automation is configured. Public releases and monetization changes remain approval-gated.
+Never commit Roblox cookies, API keys, access tokens, or other secrets. Never automate fake visits, playtime, referrals, engagement, or purchases. Private staging publishing is supported and runs only when its dedicated staging IDs and scoped Open Cloud keys are configured. Production publishing and monetization remain disabled and approval-gated.
 
 ## Current status
 
-The first-shift prototype, private staging CI/CD, and an opt-in AI maintenance workflow are merged into `main`. The AI workflow is disabled by default until its free OpenRouter key and opt-in variable are configured. Once a separate private staging experience and two scoped Open Cloud keys are configured, every successful main-branch build will publish to that staging place and run a Team Test against the exact version. No Roblox experience has been created or published yet. Production publishing remains disabled.
+The first-shift prototype, private staging CI/CD, and an opt-in AI maintenance workflow are merged into `main`. The AI workflow is disabled by default until its free OpenRouter key and opt-in variable are configured. A successful main-branch build publishes to the separate private staging place and runs a Team Test against the exact version only after the staging IDs and two scoped Open Cloud keys are configured. The staging setup is not currently confirmed as configured. Production publishing remains disabled.
