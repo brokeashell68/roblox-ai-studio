@@ -24,7 +24,7 @@ end
 local function addSign(parent, text, position, size)
     local board = makePart(parent, "RoomSign", size, position, Color3.fromRGB(22, 31, 43), Enum.Material.Metal)
     local gui = Instance.new("SurfaceGui")
-    gui.Face = Enum.NormalId.Front
+    gui.Face = Enum.NormalId.Back
     gui.CanvasSize = Vector2.new(600, 160)
     gui.Parent = board
 
@@ -50,14 +50,14 @@ local function buildRoom(root, room)
     makePart(model, "LeftWall", Vector3.new(1, 10, 30), Vector3.new(x - 17, 5, 0), Color3.fromRGB(34, 43, 54), Enum.Material.Metal)
     makePart(model, "RightWall", Vector3.new(1, 10, 30), Vector3.new(x + 17, 5, 0), Color3.fromRGB(34, 43, 54), Enum.Material.Metal)
     makePart(model, "CeilingLight", Vector3.new(10, 0.3, 3), Vector3.new(x, 9.5, -2), Color3.fromRGB(255, 244, 205), Enum.Material.Neon)
-    addSign(model, room.Label, Vector3.new(x, 7, -14.35), Vector3.new(16, 3, 0.5))
+    addSign(model, room.Label, Vector3.new(x, 8.2, -14.0), Vector3.new(14, 2, 0.5))
 
     if room.Id == "control_room" then
         local desk = makePart(model, "ControlDesk", Vector3.new(12, 3, 3), Vector3.new(x, 2, -3), Color3.fromRGB(75, 53, 39), Enum.Material.Wood)
-        local clock = makePart(model, "WallClock", Vector3.new(5, 3, 0.4), Vector3.new(x, 6, -14.1), Color3.fromRGB(12, 18, 24), Enum.Material.Metal)
+        local clock = makePart(model, "WallClock", Vector3.new(5, 3, 0.4), Vector3.new(x, 5.3, -14.0), Color3.fromRGB(12, 18, 24), Enum.Material.Metal)
         clock:SetAttribute("NormalText", "SHIFT TIME  02:15")
         local clockGui = Instance.new("SurfaceGui")
-        clockGui.Face = Enum.NormalId.Front
+        clockGui.Face = Enum.NormalId.Back
         clockGui.CanvasSize = Vector2.new(500, 250)
         clockGui.Parent = clock
         local clockLabel = Instance.new("TextLabel")
@@ -79,7 +79,7 @@ local function buildRoom(root, room)
         local badge = makePart(model, "VisitorBadgeBoard", Vector3.new(5, 4, 0.5), Vector3.new(x, 4, -13.8), Color3.fromRGB(28, 63, 90), Enum.Material.Metal)
         badge:SetAttribute("NormalText", "VISITOR  /  APPROVED")
         local badgeGui = Instance.new("SurfaceGui")
-        badgeGui.Face = Enum.NormalId.Front
+        badgeGui.Face = Enum.NormalId.Back
         badgeGui.CanvasSize = Vector2.new(500, 300)
         badgeGui.Parent = badge
         local badgeLabel = Instance.new("TextLabel")
