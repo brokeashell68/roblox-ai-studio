@@ -12,7 +12,7 @@ The workflow uses Roblox's Game Server API to:
 4. Read task logs and fail on errors.
 5. Stop the temporary server.
 
-It never starts a `TEAM_CREATE` server, saves changes, or publishes anything. The API is currently experimental/beta and may change.
+It never starts a `TEAM_CREATE` server, saves changes, or publishes anything. The API is currently experimental/beta and may change. See the [official Creator Hub API reference](https://create.roblox.com/docs/cloud/reference/features/luau-execution) and [Roblox's beta announcement](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788).
 
 ## One-time Roblox setup
 
@@ -46,4 +46,4 @@ The separate Luau Execution API can inspect a published place DataModel, but its
 
 ## Cleanup and limits
 
-The runner always attempts to stop the temporary Team Test server. Roblox also stops idle game servers automatically. The API currently limits each place to five concurrent Team Test servers and has per-owner/per-IP request limits. Avoid starting parallel runs for the same staging place.
+The runner always attempts to stop the temporary Team Test server. Roblox also stops servers after three minutes without activity. A place supports up to five concurrent Team Test servers; server starts are limited to one per second and twelve per minute, while other requests are limited to 45 per minute. Avoid parallel runs for the same staging place.
