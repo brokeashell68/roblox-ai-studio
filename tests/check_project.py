@@ -270,5 +270,29 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn(facility, supplied)
         self.assertIn(client, supplied)
 
+
+    def test_cloudflare_agent_retries_once_for_malformed_unified_diff(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_patch_repair")
+        with patch.object(agent, "apply", side_effect=[
+            RuntimeError("Patch does not apply cleanly: error: corrupt patch"),
+            ["game/src/client/RoundClient.client.lua"],
+        ]) as apply_mock, patch.object(agent, "model", return_value={
+            "summary": "Repair malformed patch",
+            "patch": "--- a/game/src/client/RoundClient.client.lua\\n+++ b/game/src/client/RoundClient.client.lua\\n@@ -1 +1 @@\\n-a\\n+b\\n",
+        }) as model_mock:
+            summary, changed = agent.apply_with_repair("test-token", "original prompt", "initial", "bad diff")
+        self.assertEqual(summary, "Repair malformed patch")
+        self.assertEqual(changed, ["game/src/client/RoundClient.client.lua"])
+        self.assertEqual(apply_mock.call_count, 2)
+        self.assertEqual(model_mock.call_count, 1)
+
+    def test_cloudflare_agent_does_not_retry_forbidden_patch(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_no_unsafe_repair")
+        with patch.object(agent, "apply", side_effect=RuntimeError("Forbidden path: .github/workflows/validate.yml")) as apply_mock, patch.object(agent, "model") as model_mock:
+            with self.assertRaisesRegex(RuntimeError, "Forbidden path"):
+                agent.apply_with_repair("test-token", "prompt", "summary", "bad diff")
+        self.assertEqual(apply_mock.call_count, 1)
+        model_mock.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
