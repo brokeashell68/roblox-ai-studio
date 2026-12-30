@@ -274,7 +274,7 @@ class ProjectScaffoldTests(unittest.TestCase):
     def test_cloudflare_agent_retries_once_for_malformed_unified_diff(self):
         agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_patch_repair")
         with patch.object(agent, "apply", side_effect=[
-            RuntimeError("Patch does not apply cleanly: error: corrupt patch"),
+            RuntimeError("Malformed unified diff hunk body."),
             ["game/src/client/RoundClient.client.lua"],
         ]) as apply_mock, patch.object(agent, "model", return_value={
             "summary": "Repair malformed patch",
