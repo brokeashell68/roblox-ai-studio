@@ -15,15 +15,6 @@ end
 local spawn = facility:FindFirstChild("ShiftSpawn")
 assert(spawn and spawn:IsA("SpawnLocation"), "Missing player spawn")
 
-local controlRoom = facility:FindFirstChild("control_room")
-local securityOffice = facility:FindFirstChild("security_office")
-local entrance = facility:FindFirstChild("entrance")
-
-local clock = controlRoom:FindFirstChild("WallClock")
-local chair = securityOffice:FindFirstChild("OfficeChair")
-local badge = entrance:FindFirstChild("VisitorBadgeBoard")
-assert(clock and chair and badge, "One or more anomaly props are missing")
-
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
 assert(remotes, "Server remotes folder was not created")
 assert(remotes:FindFirstChild("RoundStatus") and remotes.RoundStatus:IsA("RemoteEvent"), "RoundStatus RemoteEvent missing")
@@ -51,6 +42,7 @@ local badge = entrance:FindFirstChild("VisitorBadgeBoard")
 local badgeGui = badge:FindFirstChildWhichIsA("SurfaceGui")
 local badgeDisplay = badgeGui:FindFirstChild("Display")
 local entryLight = entrance:FindFirstChild("EntryStatusLight")
+assert(clock and monitor and ceilingLight and chair and drawer and badge and entryLight, "One or more anomaly props are missing")
 
 FacilityBuilder.ApplyAnomaly("clock_wrong_time")
 assert(clockDisplay.Text == "SHIFT TIME  09:47", "Clock-time anomaly did not apply")
