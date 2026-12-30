@@ -131,7 +131,7 @@ def normalize_unified_diff(patch):
     output=[]
     index=0
     found=False
-    header=re.compile(r"^@@ -(\\d+)(?:,\\d+)? \\+(\\d+)(?:,\\d+)? @@(.*)$")
+    header=re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$")
     while index<len(lines):
       line=lines[index]
       match=header.match(line)
@@ -143,6 +143,7 @@ def normalize_unified_diff(patch):
       old_start,new_start,suffix=match.groups()
       old_count=0
       new_count=0
+      header_index=len(output)
       output.append("")
       index+=1
       while index<len(lines) and not lines[index].startswith("@@ "):
@@ -154,7 +155,7 @@ def normalize_unified_diff(patch):
           old_count+=1
         elif body_line.startswith("+"):
           new_count+=1
-        elif body_line == "\\\\ No newline at end of file":
+        elif body_line == "\\ No newline at end of file":
           pass
         else:
           raise RuntimeError("Malformed unified diff hunk body.")
@@ -162,14 +163,12 @@ def normalize_unified_diff(patch):
         index+=1
       if old_count==0 and new_count==0:
         raise RuntimeError("Unified diff hunk is empty.")
-      output[-(old_count+new_count):] = output[-(old_count+new_count):]
-      output[-(old_count+new_count+1)] = (
+      output[header_index]=(
         f"@@ -{old_start},{old_count} +{new_start},{new_count} @@{suffix}"
       )
     if not found:
       raise RuntimeError("Unified diff contains no valid hunk header.")
-    return "\\n".join(output)+"\\n"
-
+    return "\n".join(output)+"\n"
 
 def apply(patch):
     if not patch.strip(): return []
