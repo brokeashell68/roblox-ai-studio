@@ -56,7 +56,7 @@ jobs:
           ./rojo build default.project.json -o dist/RobloxAIStudio.rbxlx
 
       - name: Upload Roblox place artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: roblox-place
           path: dist/RobloxAIStudio.rbxlx
