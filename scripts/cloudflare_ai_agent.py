@@ -78,21 +78,56 @@ def model(token,prompt):
       raise RuntimeError("Model response lacked a parseable {summary, patch} JSON object; response preview: "+preview)
     return parsed
 
+def extract_patch_paths(patch):
+    """Read paths from Git or ordinary unified diffs without trusting hunk text."""
+    git_paths=[]
+    old_paths=[]
+    new_paths=[]
+    for line in patch.splitlines():
+      if line.startswith("diff --git "):
+        match=re.fullmatch(r"diff --git a/(.+) b/(.+)",line)
+        if not match or match.group(1)!=match.group(2):
+          raise RuntimeError("Malformed diff or rename.")
+        git_paths.append(match.group(1))
+      elif line.startswith("--- "):
+        raw=line[4:].split("\t",1)[0]
+        if raw=="/dev/null": raise RuntimeError("Creation/deletion forbidden.")
+        if not raw.startswith("a/"): raise RuntimeError("Malformed unified diff source path.")
+        old_paths.append(raw[2:])
+      elif line.startswith("+++ "):
+        raw=line[4:].split("\t",1)[0]
+        if raw=="/dev/null": raise RuntimeError("Creation/deletion forbidden.")
+        if not raw.startswith("b/"): raise RuntimeError("Malformed unified diff target path.")
+        new_paths.append(raw[2:])
+
+    if git_paths:
+      if old_paths or new_paths:
+        if len(old_paths)!=len(git_paths) or len(new_paths)!=len(git_paths):
+          raise RuntimeError("Incomplete Git diff headers.")
+        if old_paths!=git_paths or new_paths!=git_paths:
+          raise RuntimeError("Diff paths do not match Git headers.")
+      paths=git_paths
+    else:
+      if len(old_paths)!=1 or len(new_paths)!=1 or old_paths!=new_paths:
+        raise RuntimeError("Patch must contain one matching existing-file unified diff.")
+      paths=old_paths
+
+    allowed=sorted(set(paths))
+    if len(allowed)!=1: raise RuntimeError("Patch must modify exactly one allowed existing file.")
+    name=allowed[0]
+    path=Path(name)
+    if path.is_absolute() or ".." in path.parts: raise RuntimeError("Path traversal.")
+    if not (name.startswith("game/src/") or name.startswith("docs/")):
+      raise RuntimeError("Forbidden path: "+name)
+    if not (ROOT/path).is_file():
+      raise RuntimeError("Only existing files may change: "+name)
+    return allowed
+
+
 def apply(patch):
     if not patch.strip(): return []
     if len(patch.encode())>100000 or "GIT binary patch" in patch: raise RuntimeError("Patch too large or binary.")
-    paths=[]
-    for line in patch.splitlines():
-      if line.startswith("diff --git "):
-        m=re.fullmatch(r"diff --git a/(.+) b/(.+)",line)
-        if not m or m.group(1)!=m.group(2): raise RuntimeError("Malformed diff or rename.")
-        name=m.group(1); path=Path(name)
-        if path.is_absolute() or ".." in path.parts: raise RuntimeError("Path traversal.")
-        if not (name.startswith("game/src/") or name.startswith("docs/")): raise RuntimeError("Forbidden path: "+name)
-        if not (ROOT/path).is_file(): raise RuntimeError("Only existing files may change: "+name)
-        paths.append(name)
-      elif line.startswith(("--- ","+++ ")) and "/dev/null" in line: raise RuntimeError("Creation/deletion forbidden.")
-    allowed=sorted(set(paths))
+    allowed=extract_patch_paths(patch)
     if len(allowed)!=1: raise RuntimeError("Patch must modify exactly one allowed existing file.")
     if git("apply","--check","-",input_text=patch,check=False).returncode: raise RuntimeError("Patch does not apply cleanly.")
     if git("apply","-",input_text=patch,check=False).returncode: raise RuntimeError("Patch application failed.")
