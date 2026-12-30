@@ -119,6 +119,31 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn(b'filename="RobloxAIStudio.rbxlx"', body)
         self.assertIn(b"<roblox/>", body)
 
+    def test_staging_publisher_polls_and_exports_exact_place_version(self):
+        publisher = load_module(ROOT / "scripts/publish_roblox_staging.py", "staging_publisher_main")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            place_path = Path(temp_dir) / "place.rbxlx"
+            output_path = Path(temp_dir) / "github-output.txt"
+            place_path.write_bytes(b"<roblox/>")
+            fake_responses = [
+                {"path": "operations/op-123"},
+                {"done": True, "response": {"revisionId": "42", "isPublished": True}},
+            ]
+            with patch.dict(os.environ, {
+                "ROBLOX_STAGING_PUBLISH_API_KEY": "test-key",
+                "ROBLOX_STAGING_PLACE_ID": "12345",
+                "ROBLOX_STAGING_PLACE_FILE": str(place_path),
+                "GITHUB_OUTPUT": str(output_path),
+            }), patch.object(publisher, "api_request", side_effect=fake_responses) as api_call, patch.object(publisher.time, "sleep"):
+                self.assertEqual(publisher.main(), 0)
+
+            self.assertEqual(api_call.call_count, 2)
+            self.assertEqual(api_call.call_args_list[0].args[0], "PATCH")
+            self.assertIn("/assets/12345", api_call.call_args_list[0].args[1])
+            self.assertEqual(api_call.call_args_list[1].args[0], "GET")
+            self.assertIn("/operations/op-123", api_call.call_args_list[1].args[1])
+            self.assertEqual(output_path.read_text(encoding="utf-8").strip(), "place_version=42")
+
     def test_team_test_runner_can_target_exact_published_version(self):
         runner = (ROOT / "scripts/roblox_team_test.py").read_text(encoding="utf-8")
         self.assertIn('versions/{place_version}/game-servers', runner)
