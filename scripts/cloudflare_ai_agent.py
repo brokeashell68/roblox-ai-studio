@@ -15,7 +15,7 @@ def git(*args, input_text=None, check=True):
     return subprocess.run(["git",*args],cwd=ROOT,input=input_text,text=True,capture_output=True,check=check)
 
 def context():
-    return "\n".join(f"\n--- UNTRUSTED FILE: {p} ---\n"+(ROOT/p).read_text(encoding="utf-8")[:12000]
+    return "\n".join(f"\n--- UNTRUSTED FILE: {p} ---\n"+(ROOT/p).read_text(encoding="utf-8")
                      for p in FILES if (ROOT/p).is_file())
 
 def model(token,prompt):
