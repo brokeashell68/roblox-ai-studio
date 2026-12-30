@@ -198,7 +198,12 @@ submitButton.Activated:Connect(function()
     elseif result.success then
         feedbackLabel.Text = result.remaining == 0 and "Shift secured!" or "Correct report! Keep inspecting."
     elseif result.reason == "IncorrectReport" then
-        feedbackLabel.Text = "Not quite. Re-check the facility."
+        local mistakesLeft = math.max(0, (latestState.maxMistakes or 3) - (result.mistakes or latestState.mistakes or 0))
+        if mistakesLeft == 0 then
+            feedbackLabel.Text = "No mistakes left. Shift ended."
+        else
+            feedbackLabel.Text = string.format("Not quite. %d mistakes left.", mistakesLeft)
+        end
     elseif result.reason == "TooFarFromRoom" then
         feedbackLabel.Text = "Move closer to that room before reporting."
     elseif result.reason == "RateLimited" then
