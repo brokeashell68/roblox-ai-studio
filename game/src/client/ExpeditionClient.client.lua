@@ -107,7 +107,9 @@ readyButton.Activated:Connect(function()
 end)
 
 boardOpened.OnClientEvent:Connect(function()
-    boardOpen = true\n    if latestState then applyState(latestState) end\nend)
+    boardOpen = true
+    if latestState then applyState(latestState) end
+end)
 
 stateEvent.OnClientEvent:Connect(function(state)
     if state.phase == "Departing" and (not latestState or latestState.phase ~= "Departing") then
