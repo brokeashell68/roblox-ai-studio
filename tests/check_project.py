@@ -59,7 +59,7 @@ class ProjectScaffoldTests(unittest.TestCase):
             self.assertIn(field, catalog)
         for anomaly_id in ids:
             with self.subTest(anomaly=anomaly_id):
-                self.assertIn(f'anomalyId == "{anomaly_id}"', builder)
+                self.assertIn(f"active.{anomaly_id}", builder)
 
     def test_team_test_smoke_covers_all_ten_anomaly_mutations_and_resets(self):
         smoke = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
