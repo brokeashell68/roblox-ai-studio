@@ -133,7 +133,7 @@ local function applyState(state)
     hintLabel.Text = state.hint or ""
 
     if state.phase == "Active" then
-        submitButton.Active = true
+        submitButton.Active = state.phase == "Active"
         submitButton.AutoButtonColor = true
         submitButton.Text = "SUBMIT REPORT"
     elseif state.phase == "Debrief" then
