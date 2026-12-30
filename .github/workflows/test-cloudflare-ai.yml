@@ -58,14 +58,20 @@ jobs:
           with open(sys.argv[1], encoding="utf-8") as handle:
               data = json.load(handle)
 
+          if not isinstance(data, dict):
+              raise SystemExit(f"Unexpected response type: {type(data).__name__}")
+
           choices = data.get("choices")
           if not isinstance(choices, list) or not choices:
-              raise SystemExit("The Worker returned no chat completion choices.")
+              print("Diagnostic: response did not contain a non-empty 'choices' array.")
+              print("Top-level keys:", sorted(data.keys()))
+              print("Response body:", json.dumps(data, ensure_ascii=False)[:12000])
+              raise SystemExit("The Worker response format needs to be normalized.")
 
           message = choices[0].get("message", {})
           content = message.get("content", "")
           if not isinstance(content, str) or "CLOUDFLARE_AI_OK" not in content:
-              raise SystemExit(f"Unexpected model response: {content!r}")
+              raise SystemExit(f"Unexpected model response content: {content!r}")
 
           print(f"Model: {data.get('model', 'not reported')}")
           print("Inference test: PASSED")
