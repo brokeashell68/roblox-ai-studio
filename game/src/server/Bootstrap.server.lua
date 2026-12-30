@@ -1,2 +1,5 @@
--- Server entry point. This is a safe scaffold, not a finished game.
-print("[Roblox AI Studio] Server started.")
+-- Server entry point for the first playable prototype slice.
+local RoundService = require(script.Parent:WaitForChild("Services"):WaitForChild("RoundService"))
+
+RoundService.Init()
+print("[Night Shift: Signal Desk] Server started.")
