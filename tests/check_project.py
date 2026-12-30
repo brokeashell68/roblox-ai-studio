@@ -422,5 +422,10 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertEqual(apply_mock.call_count, 2)
         self.assertEqual(model_mock.call_count, 1)
 
+
+    def test_cloudflare_merge_verification_accepts_merged_state(self):
+        workflow = (ROOT / ".github/workflows/cloudflare-ai-maintenance.yml").read_text(encoding="utf-8")
+        self.assertIn('if pr.get("state") != "MERGED" or not pr.get("mergedAt") or not pr.get("mergeCommit", {}).get("oid"):', workflow)
+
 if __name__ == "__main__":
     unittest.main()
