@@ -22,8 +22,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate project scaffold
+      - name: Validate project and gameplay contracts
         run: python -m unittest discover -s tests -p 'check_*.py' -v
+
+      - name: Install pinned Luau compiler
+        run: |
+          curl --fail --location --retry 3 --output luau.zip https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip
+          mkdir -p luau-bin
+          unzip -q luau.zip -d luau-bin
+          chmod +x luau-bin/luau-compile
+          ./luau-bin/luau-compile --version || true
+
+      - name: Compile every Luau source file
+        shell: bash
+        run: |
+          while IFS= read -r -d '' file; do
+            echo "Compiling $file"
+            ./luau-bin/luau-compile "$file" >/dev/null
+          done < <(find game/src -type f -name '*.lua' -print0)
 
       - name: Install pinned Rojo
         run: |
