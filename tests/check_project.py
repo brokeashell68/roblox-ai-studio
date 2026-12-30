@@ -101,6 +101,13 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn("submitButton.Active = canSubmit", client)
         self.assertIn("submitButton.AutoButtonColor = canSubmit", client)
 
+    def test_client_displays_anomaly_progress_target(self):
+        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
+        server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
+        self.assertIn("targetAnomalies = GameConfig.AnomaliesPerRound", server)
+        self.assertIn("Found: %d/%d", client)
+        self.assertIn("state.targetAnomalies or 1", client)
+
     def test_client_feedback_distinguishes_remaining_anomalies(self):
         client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
         self.assertIn('result.remaining == 0 and "Shift secured!" or "Correct report! Keep inspecting."', client)
