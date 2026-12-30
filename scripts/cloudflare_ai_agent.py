@@ -124,10 +124,58 @@ def extract_patch_paths(patch):
     return allowed
 
 
+
+def normalize_unified_diff(patch):
+    """Correct inaccurate unified-diff hunk counts without changing hunk content."""
+    lines=patch.splitlines()
+    output=[]
+    index=0
+    found=False
+    header=re.compile(r"^@@ -(\\d+)(?:,\\d+)? \\+(\\d+)(?:,\\d+)? @@(.*)$")
+    while index<len(lines):
+      line=lines[index]
+      match=header.match(line)
+      if not match:
+        output.append(line)
+        index+=1
+        continue
+      found=True
+      old_start,new_start,suffix=match.groups()
+      old_count=0
+      new_count=0
+      output.append("")
+      index+=1
+      while index<len(lines) and not lines[index].startswith("@@ "):
+        body_line=lines[index]
+        if body_line.startswith(" "):
+          old_count+=1
+          new_count+=1
+        elif body_line.startswith("-"):
+          old_count+=1
+        elif body_line.startswith("+"):
+          new_count+=1
+        elif body_line == "\\\\ No newline at end of file":
+          pass
+        else:
+          raise RuntimeError("Malformed unified diff hunk body.")
+        output.append(body_line)
+        index+=1
+      if old_count==0 and new_count==0:
+        raise RuntimeError("Unified diff hunk is empty.")
+      output[-(old_count+new_count):] = output[-(old_count+new_count):]
+      output[-(old_count+new_count+1)] = (
+        f"@@ -{old_start},{old_count} +{new_start},{new_count} @@{suffix}"
+      )
+    if not found:
+      raise RuntimeError("Unified diff contains no valid hunk header.")
+    return "\\n".join(output)+"\\n"
+
+
 def apply(patch):
     if not patch.strip(): return []
     if len(patch.encode())>100000 or "GIT binary patch" in patch: raise RuntimeError("Patch too large or binary.")
     allowed=extract_patch_paths(patch)
+    patch=normalize_unified_diff(patch)
     if len(allowed)!=1: raise RuntimeError("Patch must modify exactly one allowed existing file.")
     check_result=git("apply","--check","-",input_text=patch,check=False)
     if check_result.returncode:
@@ -172,7 +220,13 @@ def apply_with_repair(token, prompt, summary, patch):
       if not repaired_patch.strip():
         print("Patch repair declined; no change applied.")
         return repaired_summary,[]
-      return repaired_summary,apply(repaired_patch)
+      try:
+        return repaired_summary,apply(repaired_patch)
+      except RuntimeError as repair_exc:
+        preview=" | ".join(repaired_patch.splitlines()[:12])[:1200]
+        raise RuntimeError(
+          "Patch repair failed: "+str(repair_exc)+"; repaired diff preview: "+preview
+        ) from repair_exc
 
 def main():
     token=os.environ.get("CLOUDFLARE_WORKER_AUTH_TOKEN","").strip()
