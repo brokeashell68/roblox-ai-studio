@@ -232,9 +232,9 @@ class ProjectScaffoldTests(unittest.TestCase):
         agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_standard_diff")
         path = "game/src/shared/GameConfig.lua"
         patch_text = (
-            f"--- a/{path}\\t2026-12-31 00:00:00 +0000\\n"
-            f"+++ b/{path}\\t2026-12-31 00:00:00 +0000\\n"
-            "@@ -1 +1 @@\\n-old\\n+new\\n"
+            f"--- a/{path}\t2026-12-31 00:00:00 +0000\n"
+            f"+++ b/{path}\t2026-12-31 00:00:00 +0000\n"
+            "@@ -1 +1 @@\n-old\n+new\n"
         )
         self.assertEqual(agent.extract_patch_paths(patch_text), [path])
 
@@ -242,19 +242,19 @@ class ProjectScaffoldTests(unittest.TestCase):
         agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_git_diff")
         path = "game/src/shared/GameConfig.lua"
         patch_text = (
-            f"diff --git a/{path} b/{path}\\n"
-            f"--- a/{path}\\n+++ b/{path}\\n"
-            "@@ -1 +1 @@\\n-old\\n+new\\n"
+            f"diff --git a/{path} b/{path}\n"
+            f"--- a/{path}\n+++ b/{path}\n"
+            "@@ -1 +1 @@\n-old\n+new\n"
         )
         self.assertEqual(agent.extract_patch_paths(patch_text), [path])
 
     def test_cloudflare_agent_rejects_renames_and_forbidden_paths(self):
         agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_rejections")
         cases = [
-            ("--- a/game/src/shared/GameConfig.lua\\n+++ b/game/src/shared/Other.lua\\n@@ -1 +1 @@\\n-a\\n+b\\n", "matching"),
-            ("--- a/scripts/cloudflare_ai_agent.py\\n+++ b/scripts/cloudflare_ai_agent.py\\n@@ -1 +1 @@\\n-a\\n+b\\n", "Forbidden"),
-            ("--- a/game/src/shared/GameConfig.lua\\n+++ /dev/null\\n", "forbidden"),
-            ("--- a/game/src/../README.md\\n+++ b/game/src/../README.md\\n", "Path traversal"),
+            ("--- a/game/src/shared/GameConfig.lua\n+++ b/game/src/shared/Other.lua\n@@ -1 +1 @@\n-a\n+b\n", "matching"),
+            ("--- a/scripts/cloudflare_ai_agent.py\n+++ b/scripts/cloudflare_ai_agent.py\n@@ -1 +1 @@\n-a\n+b\n", "Forbidden"),
+            ("--- a/game/src/shared/GameConfig.lua\n+++ /dev/null\n", "forbidden"),
+            ("--- a/game/src/../README.md\n+++ b/game/src/../README.md\n", "Path traversal"),
         ]
         for patch_text, expected in cases:
             with self.subTest(expected=expected):
