@@ -129,8 +129,14 @@ def apply(patch):
     if len(patch.encode())>100000 or "GIT binary patch" in patch: raise RuntimeError("Patch too large or binary.")
     allowed=extract_patch_paths(patch)
     if len(allowed)!=1: raise RuntimeError("Patch must modify exactly one allowed existing file.")
-    if git("apply","--check","-",input_text=patch,check=False).returncode: raise RuntimeError("Patch does not apply cleanly.")
-    if git("apply","-",input_text=patch,check=False).returncode: raise RuntimeError("Patch application failed.")
+    check_result=git("apply","--check","-",input_text=patch,check=False)
+    if check_result.returncode:
+      detail=" ".join(check_result.stderr.split())[:700]
+      raise RuntimeError("Patch does not apply cleanly: "+(detail or "git apply --check rejected the diff"))
+    apply_result=git("apply","-",input_text=patch,check=False)
+    if apply_result.returncode:
+      detail=" ".join(apply_result.stderr.split())[:700]
+      raise RuntimeError("Patch application failed: "+(detail or "git apply rejected the diff"))
     status=git("diff","--name-status").stdout.splitlines()
     changed=[x.split("\t",1)[1] for x in status if "\t" in x]
     if any(not x.startswith("M\t") for x in status) or sorted(changed)!=allowed:
