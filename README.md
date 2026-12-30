@@ -1,40 +1,49 @@
-# Roblox AI Studio
+# Night Shift: Signal Desk
 
-An AI-assisted Roblox game research and development project.
+An AI-assisted Roblox experience project. GitHub is the source of truth; GitHub Actions builds the Roblox place from Luau source using Rojo.
 
-## Goals
+## Current prototype
 
-- Find a game opportunity using evidence about player demand, competition, retention, and feasible scope.
-- Build a genuine game that offers real player value.
-- Keep gameplay and progression server-authoritative where practical.
-- Validate changes automatically with GitHub Actions.
-- Require owner approval before choosing the final concept, publishing, or changing monetization.
+The first playable slice is being built around a short anomaly-inspection shift:
+
+- Three inspectable facility rooms: Control Room, Security Office, and Entrance.
+- Three visual anomalies represented by real changes to facility props.
+- A server-owned round timer, anomaly selection, report validation, mistake limit, and score.
+- A client reporting HUD that works with mouse, touch, and gamepad activation.
+- Repeating rounds with an intermission and debrief.
+- No paid gameplay advantages or monetization in the prototype.
+
+This is an early prototype, not a finished or playtested release. The next required validation is to open the generated place in Roblox Studio and test the complete client/server loop, including mobile layout and multiple players.
 
 ## Repository layout
 
-- `docs/OPPORTUNITY_RESEARCH.md` — research rubric and decision process.
-- `game/src/shared/` — shared Luau configuration and modules.
-- `game/src/server/` — server-side Luau code.
-- `default.project.json` — Rojo project mapping.
-- `tests/` — lightweight repository validation.
-- `.github/workflows/` — automated checks.
+- `docs/GAME_DESIGN.md` — product and MVP design.
+- `docs/OPPORTUNITY_RESEARCH.md` and `docs/OPPORTUNITY_REPORT.md` — concept research and caveats.
+- `game/src/shared/` — shared configuration.
+- `game/src/server/` — server-authoritative gameplay and facility generation.
+- `game/src/client/` — client UI and input.
+- `default.project.json` — Rojo mapping.
+- `tests/` — Python repository and gameplay-contract checks.
+- `.github/workflows/validate.yml` — cloud validation, Luau compilation, Rojo build, and artifact upload.
 
-## Development workflow
+## Development loop
 
-1. Research and compare multiple game concepts.
-2. Present evidence, trade-offs, and a recommended MVP for approval.
-3. Implement the approved concept in small, reviewable changes.
-4. Run automated checks and test gameplay in Roblox Studio.
-5. Obtain explicit approval before publishing or enabling monetization.
+1. Make a focused change on a feature branch.
+2. Run Python checks, Luau compilation, and Rojo build in GitHub Actions.
+3. Review the generated `.rbxlx` artifact.
+4. Playtest in Roblox Studio for physics, visuals, UI, replication, and multiplayer behavior.
+5. Merge only after CI passes and the change is reviewed.
 
-## Local tooling
+A push to `main` automatically triggers the GitHub Actions workflow. No separate Composio workflow dispatch is needed for normal development.
 
-The source tree is mapped with [Rojo](https://rojo.space/). Open the project in Roblox Studio and use a compatible Rojo workflow to sync the source tree.
+## Local testing
 
-## Security
+Open the downloaded `roblox-place` artifact from a successful Actions run in Roblox Studio. Studio playtesting is still required; a successful Rojo build does not prove the game works at runtime.
 
-Never commit Roblox cookies, API keys, access tokens, or other secrets. Use repository secrets only when a later workflow genuinely requires them. Do not automate fake visits, playtime, engagement, or other platform manipulation.
+## Security and monetization
+
+Never commit Roblox cookies, API keys, access tokens, or other secrets. Never automate fake visits, playtime, referrals, engagement, or purchases. No publishing or monetization automation is configured. Public releases and monetization changes remain approval-gated.
 
 ## Current status
 
-The provisional concept is **Night Shift: Signal Desk**. The repository contains its design and an initial server-side scaffold, but it is not yet a complete playable game. The current GitHub Actions workflow runs lightweight Python scaffold checks only; it does not yet build or playtest a Roblox place. No experience has been published and no automated publishing is configured. See `docs/AUTOMATION_PLAN.md` for the implementation roadmap.
+The CI pipeline has passed a Rojo build on `main`. The first-shift gameplay implementation is in development on a feature branch and has not yet been merged or tested in Studio. No Roblox experience has been published.

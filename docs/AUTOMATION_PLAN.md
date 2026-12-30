@@ -4,96 +4,106 @@ Last reviewed: 2026-12-30
 
 ## Goal and constraints
 
-Build and operate a legitimate Roblox experience with the highest practical level of automation, a one-time setup effort, and a target recurring budget of $0. AI-assisted development is allowed, but publishing, monetization changes, purchases, and irreversible account actions require the owner's explicit approval. Never generate fake visits, playtime, referrals, or engagement.
+Build a legitimate Roblox experience with the highest practical level of automation and a target recurring budget of $0. AI-assisted development is allowed. Public production publishing, monetization changes, purchases, and irreversible account actions require explicit owner approval. Never generate fake visits, playtime, referrals, engagement, or purchases.
 
-A zero-cost setup cannot guarantee unlimited frontier-model inference or a permanently available cloud Roblox Studio instance. The design therefore automates cloud-friendly work and reserves Studio-dependent work for an occasional local session.
+A zero-cost setup cannot guarantee unlimited frontier-model inference or a permanently available cloud Roblox Studio instance. Automate cloud-friendly development and CI; reserve Studio-dependent testing for connected local sessions.
 
-## Selected architecture
+## Current architecture
 
-1. **GitHub repository is the source of truth.** All code, design decisions, tests, and release history live in version control.
-2. **Rojo builds the place from source.** Keep scripts and shared configuration in text files. Add a deterministic build step that produces an .rbxlx or .rbxl artifact.
-3. **GitHub Actions performs cloud CI.** On every push and pull request: install pinned tool versions, build the place, run Luau formatting/lint/type checks where practical, run Python repository tests, and upload the built place as an artifact. Public-repository hosted Actions are the intended no-monthly-fee CI option, subject to GitHub's current usage policies and limits.
-4. **Roblox Studio MCP is the preferred Studio bridge.** It can inspect/edit the live Studio data model, execute Luau, playtest, inspect logs/screenshots, and simulate player input. It normally requires Studio and an MCP client running on the owner's PC.
-5. **Ropilot is optional, not foundational.** Its current free Actions tier is limited to 500 Studio actions/month and requires the user's own ChatGPT or Claude subscription for inference. Paid plans are outside the $0 target. Use it only if its free allowance is useful and the privacy trade-off is acceptable.
-6. **Roblox Open Cloud is the deployment interface.** After a place exists on Roblox, a narrowly scoped user-owned API key can allow GitHub Actions to upload a built place. Store the key only as a GitHub Actions secret. Scope it to the specific experience and the minimum required operation.
-7. **Publishing is gated.** CI can build and test automatically. Production publishing must be a separate manually dispatched workflow or protected deployment step that requires explicit owner approval. Never put the publish key in source files or expose it to untrusted pull-request workflows.
-8. **Analytics-driven updates.** Once live, review legitimate Roblox analytics and player feedback. An AI agent can prepare proposed changes and reports; it must not fabricate engagement or deploy unreviewed monetization changes.
+1. **GitHub is the source of truth.** Code, design, tests, and release history are committed to the repository.
+2. **GitHub's existing integration edits and inspects the repository.** Routine file commits are made through the GitHub connection. Do not use Composio for routine GitHub work when the GitHub connection already handles it.
+3. **GitHub Actions triggers automatically on pushes to main and pull requests targeting main.** Normal development does not need a separate workflow_dispatch call.
+4. **Rojo builds the place from source.** The CI workflow uses pinned Rojo 7.8.1 and uploads an .rbxlx artifact.
+5. **Luau compilation is being added to CI.** The feature branch pins the official Luau 0.751 release and compiles each source file before the Rojo build. Verify the actual run before treating this as established.
+6. **Roblox Studio MCP is local.** It is built into Studio and supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. It requires Studio and a connected MCP client on the owner's computer; it is not a cloud Studio instance that runs with the PC off.
+7. **Ropilot remains optional and unselected.** Its current free limits, inference requirements, privacy terms, and automation capabilities must be rechecked before recommending it. Do not rely on old plan details.
+8. **Roblox Open Cloud is the future deployment path.** A narrowly scoped user-owned key may be stored as a GitHub Actions secret after the experience exists. Do not create or expose a key until publishing is being implemented.
+9. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
+10. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
 
-## What can be fully automated
+## What can run in the cloud
 
-- Repository checks and build artifacts on every commit.
-- Dependency/tool version pinning and reproducible builds.
-- Static analysis, formatting checks, and unit tests that do not require Roblox Studio.
-- Scheduled repository health checks and release reminders.
-- Uploading a prebuilt place to Roblox after an owner-approved deployment.
-- Generating a change summary and release notes from committed changes.
+- Repository validation, Luau compilation, and Rojo builds on every push and pull request.
+- Artifact upload for review and later approved publishing.
+- Scheduled repository health reports and release notes.
+- AI-assisted code changes when a suitable authorized cloud agent is established.
+- Approved Open Cloud publishing after credentials and target experience are configured.
 
 ## What still needs Studio or human oversight
 
-- Building and visually inspecting 3D environments and assets.
-- Playtesting physics, replication, UI, camera, mobile controls, and real player experience.
-- Testing multiplayer behavior with multiple clients or real testers.
+- Visual inspection of generated 3D environments and UI.
+- Runtime verification of physics, replication, UI, camera, mobile controls, and real player experience.
+- Multiplayer playtesting with multiple clients.
 - Reviewing AI-generated assets and scripts for quality, security, originality, and performance.
-- Final approval of the live release and monetization settings.
+- Final approval of live releases and monetization.
 
-Roblox's TestService can run Luau tests during Studio playtests, but its APIs are not available in live published servers. Headless Studio is early access and has known testing limitations, so CI must not claim to replace full Studio playtesting.
+Roblox Studio MCP now includes playtest automation and virtual input support. That can make local Studio testing much more automated once a compatible client is connected. It still depends on an active Studio session.
 
 ## Implementation phases
 
-### Phase 0 — Stabilize the current repository
-- Correct README status so it reflects the selected provisional concept and current scaffold.
-- Pin Rojo and Luau tool versions.
-- Add a real Rojo build job; the current workflow only runs lightweight Python scaffold checks.
-- Add Luau formatting, linting, and type-checking where compatible.
-- Preserve build artifacts for review.
+### Phase 0 — CI foundation
 
-### Phase 1 — Make the prototype playable
-- Complete server/client architecture and client UI.
-- Build the facility map and anomaly interactions.
-- Add robust round state, player joining/leaving, validation, scoring, and debrief.
-- Add server-authoritative gameplay and anti-exploit checks.
-- Add Studio TestService tests and a manual multiplayer test checklist.
-- Do not monetize or publish to production yet.
+- [x] GitHub repository and source layout.
+- [x] Correct Python test discovery.
+- [x] Pin Rojo and build an .rbxlx artifact.
+- [x] Upload the build artifact from GitHub Actions.
+- [ ] Verify pinned Luau compiler installation and source compilation on the current feature branch.
+- [ ] Add formatting and static analysis only after validating compatibility with Roblox engine globals and project conventions.
 
-### Phase 2 — Connect AI to Studio
-- Install/update Roblox Studio and enable its MCP server.
-- Connect one MCP-capable local AI client.
-- Verify read, edit, Luau execution, playtest, console inspection, and screenshot capture.
-- Keep Git as source of truth; reconcile Studio changes back into the repository.
-- Evaluate headless Studio access if the account is accepted into the early-access program.
-- Evaluate Ropilot only as an optional tool after comparing its free limits and data handling.
+### Phase 1 — First playable slice
 
-### Phase 3 — Automate safe deployment
-- Create a Roblox experience and identify its Universe ID and Place ID.
-- Create a user-owned Open Cloud key restricted to that experience and publishing permission.
-- Add it as a repository secret; never print it in logs.
-- Add a manually triggered deployment workflow with a clear confirmation input and post-upload operation polling.
-- Test first with a private/unlisted test experience or an unpublished save where supported.
-- Keep production publishing behind explicit approval.
+- [x] Add a server-generated three-room facility.
+- [x] Add three data-driven visual anomaly variants.
+- [x] Add server-owned timed rounds, answer validation, report cooldowns, mistake limits, score, and repeat cycles.
+- [x] Add a client reporting HUD and map it through Rojo.
+- [ ] Verify runtime behavior in Roblox Studio.
+- [ ] Test solo, multiple clients, mobile layout, player joining mid-round, and server/client failure paths.
+- [ ] Improve the art, audio, lighting, camera, and onboarding after the core loop is proven.
+
+### Phase 2 — AI development and Studio bridge
+
+- [ ] Compare currently available $0 cloud coding agents; verify repo access scope, privacy, free limits, and whether the service can work while the PC is off.
+- [ ] Revisit Ropilot only if its current pricing and privacy meet the constraints.
+- [ ] Connect a trusted MCP client to Roblox Studio.
+- [ ] Verify Studio read/edit/execute/playtest/log/screenshot capabilities in this project.
+- [ ] Keep Git as source of truth and reconcile Studio edits back into commits.
+- [ ] Investigate Roblox headless Studio availability and limitations; do not assume account access.
+
+### Phase 3 — Safe deployment
+
+- [ ] Create a Roblox experience and record Universe ID and Place ID.
+- [ ] Create a user-owned Open Cloud key restricted to that experience and the minimum publishing scope.
+- [ ] Store it only as a GitHub Actions secret.
+- [ ] Add a separate protected deployment workflow with an explicit approval gate and operation polling.
+- [ ] Test against a private test experience before any public release.
+- [ ] Verify the exact uploaded version and target place.
 
 ### Phase 4 — Operate and improve
-- Collect legitimate analytics and qualitative player feedback.
-- Use scheduled reports to identify retention, onboarding, crashes, and performance problems.
-- Let the AI prepare ranked improvements and code changes in branches.
-- Run CI and Studio playtests before approving a release.
-- Review Creator Rewards and monetization rules in Creator Hub before enabling any monetization.
 
-## Current project status (2026-12-30)
+- [ ] Collect legitimate analytics and qualitative feedback.
+- [ ] Generate scheduled reports on onboarding, round completion, retention, crashes, and performance.
+- [ ] Have AI prepare ranked improvements in feature branches.
+- [ ] Require CI and Studio playtesting before release.
+- [ ] Review current Creator Rewards and monetization rules before enabling any monetization.
 
-- Opportunity research and a provisional design exist for **Night Shift: Signal Desk**.
-- The repository contains an initial Luau server scaffold and Rojo mapping.
-- The server scaffold is not a complete playable game: it has no finished client UI, facility map, or full gameplay loop.
-- The current GitHub Actions workflow only runs Python scaffold checks. It does not build a Roblox place, lint/type-check Luau, or playtest.
-- The latest observed Actions run (run #8, commit `44885ba`) was still queued at the time of review. Do not report it as passed.
-- No Roblox experience has been connected to an Open Cloud publishing workflow.
-- No automated production publishing is configured.
+## Verified project status (2026-12-30)
+
+- Main branch commit: `86f5751ed076560ec3c5b3fe4d59a1afd29f445b`.
+- Main branch Actions run #14 passed Python scaffold checks, Rojo installation, place build, and artifact upload.
+- The first-shift implementation is in PR #2, branch `feature/playable-first-shift`.
+- PR #2 includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
+- PR #2's first observed CI run is #15; its result must be inspected before merging.
+- Studio runtime and multiplayer behavior have not yet been verified.
+- No Roblox experience is connected to Open Cloud.
+- No automated publishing is configured.
 - No game has been published.
 
-## Acceptance criteria for calling the automation plan implemented
+## Acceptance criteria
 
-- A clean GitHub push builds a Roblox place artifact and passes static checks.
-- A Studio MCP agent can open the project, make a small change, run a playtest, inspect errors, and commit the verified result.
-- Studio-dependent checks and limitations are clearly reported rather than silently skipped.
+- A clean push builds a Roblox place artifact and passes Python and Luau checks.
+- The generated place opens in Studio and the first shift works in a real playtest.
+- Solo and multiplayer flows are tested; client input cannot determine the server's answer or award arbitrary score.
+- Studio-dependent checks and limitations are reported honestly.
 - A manually approved deployment uploads the exact reviewed artifact to the intended Roblox place and verifies completion.
-- Secrets are scoped and never exposed to build logs or pull-request code.
-- The workflow remains within the $0 recurring budget, or clearly flags any step that would incur a cost.
+- Secrets are scoped and never exposed to build logs or untrusted pull-request workflows.
+- The recurring workflow stays within the $0 budget or clearly flags any cost.

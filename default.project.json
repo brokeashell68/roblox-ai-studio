@@ -13,6 +13,12 @@
       "Server": {
         "$path": "game/src/server"
       }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$path": "game/src/client"
+      }
     }
   }
 }

@@ -3,59 +3,87 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
 local AnomalyCatalog = require(script.Parent:WaitForChild("AnomalyCatalog"))
+local FacilityBuilder = require(script.Parent:WaitForChild("FacilityBuilder"))
 
 local RoundService = {}
 
-local phase = "Waiting"
+local phase = "Intermission"
 local activeAnomaly = nil
 local roundEndsAt = 0
 local teamScore = 0
-local reportedByUserId = {}
+local mistakes = 0
 local lastReportAt = {}
 
-local remotesFolder
 local roundStatus
 local submitReport
+
+local ROOM_OPTIONS = {
+    { Id = "control_room", Label = "Control Room" },
+    { Id = "security_office", Label = "Security Office" },
+    { Id = "entrance", Label = "Entrance" },
+}
+
+local CATEGORY_OPTIONS = {
+    { Id = "VisualChange", Label = "Visual change" },
+    { Id = "ObjectState", Label = "Object / state" },
+    { Id = "SuspiciousVisitor", Label = "Suspicious visitor" },
+}
+
+local function remainingSeconds()
+    if phase ~= "Active" then
+        return 0
+    end
+    return math.max(0, math.ceil(roundEndsAt - workspace:GetServerTimeNow()))
+end
 
 local function publicState()
     return {
         phase = phase,
-        duration = GameConfig.RoundDurationSeconds,
-        endsAt = roundEndsAt,
+        remaining = remainingSeconds(),
+        hint = activeAnomaly and activeAnomaly.PublicHint or "Prepare for the next shift.",
         teamScore = teamScore,
+        mistakes = mistakes,
+        maxMistakes = GameConfig.MaxMistakes,
+        result = phase == "Debrief" and (teamScore > 0 and "Anomaly identified." or "Shift ended. The anomaly was missed.") or "",
+        rooms = ROOM_OPTIONS,
+        categories = CATEGORY_OPTIONS,
     }
 end
 
 local function broadcastState()
-    if roundStatus then
-        roundStatus:FireAllClients(publicState())
-    end
+    roundStatus:FireAllClients(publicState())
 end
 
-local function endRound()
+local function finishRound(success)
     if phase ~= "Active" then
         return
     end
-
     phase = "Debrief"
     roundEndsAt = 0
+    if not success then
+        activeAnomaly = nil
+    end
     broadcastState()
 end
 
 local function startRound()
-    if phase == "Active" then
-        return
-    end
-
     activeAnomaly = AnomalyCatalog[math.random(1, #AnomalyCatalog)]
-    reportedByUserId = {}
-    lastReportAt = {}
     teamScore = 0
+    mistakes = 0
+    lastReportAt = {}
     phase = "Active"
     roundEndsAt = workspace:GetServerTimeNow() + GameConfig.RoundDurationSeconds
-
+    FacilityBuilder.ApplyAnomaly(activeAnomaly.Id)
     broadcastState()
-    task.delay(GameConfig.RoundDurationSeconds, endRound)
+end
+
+local function isAllowedOption(options, value)
+    for _, option in ipairs(options) do
+        if option.Id == value then
+            return true
+        end
+    end
+    return false
 end
 
 local function handleReport(player, payload)
@@ -64,35 +92,42 @@ local function handleReport(player, payload)
     end
 
     if typeof(payload) ~= "table"
-        or typeof(payload.anomalyId) ~= "string"
-        or typeof(payload.roomId) ~= "string" then
+        or typeof(payload.roomId) ~= "string"
+        or typeof(payload.categoryId) ~= "string" then
         return { success = false, reason = "InvalidPayload" }
+    end
+
+    if not isAllowedOption(ROOM_OPTIONS, payload.roomId)
+        or not isAllowedOption(CATEGORY_OPTIONS, payload.categoryId) then
+        return { success = false, reason = "InvalidChoice" }
     end
 
     local now = os.clock()
     local previous = lastReportAt[player.UserId] or 0
-    if now - previous < 1.5 then
+    if now - previous < GameConfig.ReportCooldownSeconds then
         return { success = false, reason = "RateLimited" }
     end
     lastReportAt[player.UserId] = now
 
-    if reportedByUserId[player.UserId] then
-        return { success = false, reason = "AlreadyReported" }
+    if payload.roomId == activeAnomaly.RoomId and payload.categoryId == activeAnomaly.Category then
+        teamScore += 1
+        finishRound(true)
+        return { success = true, reason = "CorrectReport" }
     end
 
-    if payload.anomalyId ~= activeAnomaly.Id or payload.roomId ~= activeAnomaly.RoomId then
-        return { success = false, reason = "IncorrectReport" }
+    mistakes += 1
+    if mistakes >= GameConfig.MaxMistakes then
+        finishRound(false)
+    else
+        broadcastState()
     end
-
-    reportedByUserId[player.UserId] = true
-    teamScore += 1
-    broadcastState()
-
-    return { success = true, reason = "CorrectReport" }
+    return { success = false, reason = "IncorrectReport", mistakes = mistakes }
 end
 
 function RoundService.Init()
-    remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
+    FacilityBuilder.Build()
+
+    local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
     if not remotesFolder then
         remotesFolder = Instance.new("Folder")
         remotesFolder.Name = "Remotes"
@@ -114,14 +149,29 @@ function RoundService.Init()
     end
 
     submitReport.OnServerInvoke = handleReport
-
-    Players.PlayerAdded:Connect(function(player)
-        if phase ~= "Waiting" then
-            roundStatus:FireClient(player, publicState())
-        end
+    Players.PlayerAdded:Connect(function()
+        task.defer(broadcastState)
     end)
 
-    task.delay(5, startRound)
+    task.spawn(function()
+        task.wait(GameConfig.IntermissionSeconds)
+        while true do
+            startRound()
+            while phase == "Active" and remainingSeconds() > 0 do
+                task.wait(1)
+                broadcastState()
+            end
+            if phase == "Active" then
+                finishRound(false)
+            end
+            task.wait(GameConfig.DebriefSeconds)
+            phase = "Intermission"
+            activeAnomaly = nil
+            FacilityBuilder.ApplyAnomaly("")
+            broadcastState()
+            task.wait(GameConfig.IntermissionSeconds)
+        end
+    end)
 end
 
 return RoundService
