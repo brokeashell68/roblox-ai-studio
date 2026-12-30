@@ -111,9 +111,18 @@ def main():
     api_key = os.environ.get("ROBLOX_STAGING_OPEN_CLOUD_API_KEY", "").strip()
     universe_id = os.environ.get("ROBLOX_STAGING_UNIVERSE_ID", "").strip()
     place_id = os.environ.get("ROBLOX_STAGING_PLACE_ID", "").strip()
-    if not api_key or not universe_id or not place_id:
-        print("Staging smoke test skipped: staging API key, universe ID, or place ID is not configured.")
+    configured = {
+        "ROBLOX_STAGING_OPEN_CLOUD_API_KEY": api_key,
+        "ROBLOX_STAGING_UNIVERSE_ID": universe_id,
+        "ROBLOX_STAGING_PLACE_ID": place_id,
+    }
+    present = [name for name, value in configured.items() if value]
+    if not present:
+        print("Staging smoke test skipped: private staging is not configured.")
         return 0
+    missing = [name for name, value in configured.items() if not value]
+    if missing:
+        raise RuntimeError("Incomplete staging configuration; missing: " + ", ".join(missing))
 
     root = f"/universes/{universe_id}/places/{place_id}"
     job_id = None
@@ -151,9 +160,9 @@ def main():
                 retry_registration=True,
             )
             state = str(current.get("state", "")).upper()
-            if state == "COMPLETE":
+            if state in {"COMPLETE", "COMPLETED", "SUCCEEDED"}:
                 break
-            if state in {"FAILED", "CANCELLED"}:
+            if state in {"FAILED", "CANCELLED", "ERROR"}:
                 raise RuntimeError(f"Roblox smoke task {state}: {current.get('error')}")
             time.sleep(POLL_INTERVAL_SECONDS)
         else:
