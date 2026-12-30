@@ -18,13 +18,14 @@ This is an early prototype, not a finished or playtested release. The next requi
 ## Repository layout
 
 - `docs/GAME_DESIGN.md` — product and MVP design.
+- `docs/ROBLOX_STAGING_SETUP.md` — one-time private staging setup for cloud Team Test smoke checks.
 - `docs/OPPORTUNITY_RESEARCH.md` and `docs/OPPORTUNITY_REPORT.md` — concept research and caveats.
 - `game/src/shared/` — shared configuration.
 - `game/src/server/` — server-authoritative gameplay and facility generation.
 - `game/src/client/` — client UI and input.
 - `default.project.json` — Rojo mapping.
 - `tests/` — Python repository and gameplay-contract checks.
-- `.github/workflows/validate.yml` — cloud validation, Luau compilation, Rojo build, and artifact upload.
+- `.github/workflows/validate.yml` — cloud validation, Luau compilation, Rojo build, artifact upload, and optional private staging Team Test.
 
 ## Development loop
 
@@ -46,4 +47,4 @@ Never commit Roblox cookies, API keys, access tokens, or other secrets. Never au
 
 ## Current status
 
-The first-shift prototype is merged into `main`. GitHub Actions run #20 passed Python checks, Luau compilation, the Rojo build, and artifact upload. The prototype has not yet been runtime-tested in Roblox Studio or multiplayer. No Roblox experience has been published.
+The first-shift prototype and optional cloud Team Test smoke-test infrastructure are merged into `main`. GitHub Actions runs #20 and #25 passed the build pipeline. The cloud runtime job is ready but skipped until a private staging experience and scoped Open Cloud key are configured. The prototype has not yet been runtime-tested in Roblox or multiplayer. No Roblox experience has been published.
