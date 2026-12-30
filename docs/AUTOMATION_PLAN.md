@@ -15,10 +15,10 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 3. **GitHub Actions triggers automatically on pushes to main and pull requests targeting main.** Normal development does not need a separate workflow_dispatch call.
 4. **Rojo builds the place from source.** The CI workflow uses pinned Rojo 7.8.1 and uploads an .rbxlx artifact.
 5. **Luau compilation is part of CI.** The workflow pins the official Luau 0.751 release and compiles every source file before the Rojo build. Run #20 verified this step.
-6. **Roblox Game Server API provides cloud server testing.** The experimental Open Cloud Game Server API can start a `TEAM_TEST` server without Studio, execute Luau tasks, return results/logs, and stop the server. It requires a published staging place and a universe-scoped API key with only `universe.place.luau-execution-session` read/write permissions. Use `TEAM_TEST`, never `TEAM_CREATE`, for CI checks. It is beta/experimental.
+6. **Private staging is cloud-published and server-tested.** After CI passes on `main`, the workflow can publish the exact `.rbxlx` artifact to a separate private staging experience using the Roblox Assets API, poll the publish operation, then start a version-pinned `TEAM_TEST` server through the experimental Game Server API. It runs Luau smoke checks and reads logs without Studio. It requires a staging-scoped `universe:publish` key and a separate `universe.place.luau-execution-session` read/write key. Use `TEAM_TEST`, never `TEAM_CREATE`, for CI checks. Production publishing remains separate and approval-gated.
 7. **Roblox Studio MCP and Headless Studio are local.** Studio MCP supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. Headless Studio is an early-access local process for Windows/macOS, still requiring the owner's signed-in computer and a connected MCP client. It is not a cloud Studio instance that runs while the PC is off.
 8. **Ropilot is not selected.** Its current BYO-AI free plan provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription; the AI-included plan is $20/month. New users may receive one-time starter credits, but that is not a recurring $0 plan. It requires its desktop app and Roblox Studio, so it does not meet the PC-off requirement. [Official pricing](https://ropilot.ai/pricing).
-9. **Roblox Open Cloud publishing is a future deployment path.** A narrowly scoped user-owned key may be stored as a GitHub Actions secret after the experience exists. Do not create or expose a key until publishing is being implemented.
+9. **Production Roblox Open Cloud publishing remains future work.** Private staging publishing is implemented but disabled until the user creates a separate private staging experience and configures two narrowly scoped keys. Production publishing must use a separate production-scoped key and an explicit approval gate.
 10. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
 11. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
 
@@ -28,7 +28,7 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 - Artifact upload for review and later approved publishing.
 - Scheduled repository health reports and release notes.
 - AI-assisted code changes through a vetted browser/cloud agent, if its privacy and repository permissions are acceptable.
-- Cloud Team Test smoke checks against a private staging place once configured.
+- Automatic publish to the separate private staging place and version-pinned Team Test smoke checks once configured.
 - Approved Open Cloud publishing after credentials and target experience are configured.
 
 ## What still needs Studio or human oversight
@@ -62,9 +62,10 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - [x] Add server-owned timed rounds, answer validation, report cooldowns, mistake limits, score, and repeat cycles.
 - [x] Add a client reporting HUD and map it through Rojo.
 - [ ] Verify runtime behavior in Roblox Studio or a private Team Test server.
-- [x] Add an optional private Team Test server smoke-test runner and a server-side Luau smoke script.
-- [ ] Create a private staging experience and least-privilege Open Cloud key; configure the repository secret and variables.
-- [ ] Verify the Team Test API runner against a real published staging version.
+- [x] Add a private staging publisher that polls the Roblox Assets API operation and exports the exact place version.
+- [x] Add a version-pinned Team Test server smoke-test runner and a server-side Luau smoke script.
+- [ ] Create a private staging experience and two least-privilege Open Cloud keys; configure repository secrets and variables.
+- [ ] Verify automatic staging publish and Team Test against a real Roblox place.
 - [ ] Test solo, multiple clients, mobile layout, player joining mid-round, and server/client failure paths.
 - [ ] Improve the art, audio, lighting, camera, and onboarding after the core loop is proven.
 
@@ -81,11 +82,11 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ### Phase 3 — Safe deployment
 
-- [ ] Create a Roblox experience and record Universe ID and Place ID.
-- [ ] Create a user-owned Open Cloud key restricted to that experience and the minimum publishing scope.
-- [ ] Store it only as a GitHub Actions secret.
-- [ ] Add a separate protected deployment workflow with an explicit approval gate and operation polling.
-- [ ] Test against a private test experience before any public release.
+- [ ] Create the private staging experience and configure its staging-only publish and Team Test keys (see `docs/ROBLOX_STAGING_SETUP.md`).
+- [ ] Verify the private staging publish-and-test pipeline.
+- [ ] Create a separate production experience and production-scoped Open Cloud key only after the game is ready.
+- [ ] Add a separate protected production deployment workflow with an explicit approval gate and operation polling.
+- [ ] Test against the private staging experience before any public release.
 - [ ] Verify the exact uploaded version and target place.
 
 ### Phase 4 — Operate and improve
