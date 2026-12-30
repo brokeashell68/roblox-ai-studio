@@ -195,6 +195,8 @@ submitButton.Activated:Connect(function()
 
     if not ok then
         feedbackLabel.Text = "Report failed to send. Try again."
+    elseif result.reason == "CharacterUnavailable" then
+        feedbackLabel.Text = "Wait for your character to load before reporting."
     elseif result.success then
         feedbackLabel.Text = result.remaining == 0 and "Shift secured!" or "Correct report! Keep inspecting."
     elseif result.reason == "IncorrectReport" then
