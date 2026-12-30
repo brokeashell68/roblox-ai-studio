@@ -32,6 +32,7 @@ class ProjectScaffoldTests(unittest.TestCase):
             ROOT / "game/src/client/RoundClient.client.lua",
             ROOT / "tests/roblox_team_test_smoke.luau",
             ROOT / "scripts/roblox_team_test.py",
+            ROOT / "scripts/publish_roblox_staging.py",
         ]
         for path in required:
             with self.subTest(path=str(path)):
@@ -88,6 +89,18 @@ class ProjectScaffoldTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("skipped", result.stdout.lower())
+
+    def test_staging_publisher_is_private_place_scoped_and_polls_operation(self):
+        publisher = (ROOT / "scripts/publish_roblox_staging.py").read_text(encoding="utf-8")
+        self.assertIn('"assetType": "Place"', publisher)
+        self.assertIn('"published": True', publisher)
+        self.assertIn("/operations/", publisher)
+        self.assertIn("place_version=", publisher)
+
+    def test_team_test_runner_can_target_exact_published_version(self):
+        runner = (ROOT / "scripts/roblox_team_test.py").read_text(encoding="utf-8")
+        self.assertIn('versions/{place_version}/game-servers', runner)
+        self.assertIn('ROBLOX_STAGING_PLACE_VERSION', runner)
 
     def test_team_test_runner_rejects_partial_configuration(self):
         env = os.environ.copy()
