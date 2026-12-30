@@ -77,7 +77,8 @@ jobs:
       - name: Push proposal branch
         if: steps.agent.outputs.changed == 'true'
         run: git push origin "cloudflare-ai/proposal-$GITHUB_RUN_ID"
-      - name: Open review pull request
+      - name: Open proposal pull request
+        id: pr
         if: steps.agent.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,9 +89,64 @@ jobs:
 
           **Summary:** $SUMMARY
 
-          The patch was restricted to existing files under game/src/ and docs/, at most three files and 240 changed lines. Python tests, actionlint, Luau compilation, and a Rojo build passed before this PR was opened.
+          The agent is restricted to one existing file under game/src/, with at most 80 changed lines. Python tests, actionlint, Luau compilation, and a Rojo build passed before this PR was opened.
 
-          This PR has not been merged or published. Review the diff and playtest in Roblox Studio before merging.
+          This PR will be merged automatically only after the separate pull-request validation workflow succeeds and the PR is rechecked against the current main branch. A successful merge triggers the main-branch build; private staging publication and Team Test run only when their separately scoped Roblox credentials and staging IDs are configured. Production publishing remains disabled.
           EOF
           )
-          gh pr create --base main --head "cloudflare-ai/proposal-$GITHUB_RUN_ID" --title "Cloudflare AI: $SUMMARY" --body "$BODY"
+          PR_URL="$(gh pr create --base main --head "cloudflare-ai/proposal-$GITHUB_RUN_ID" --title "Cloudflare AI: $SUMMARY" --body "$BODY")"
+          echo "$PR_URL"
+          PR_NUMBER="${PR_URL##*/}"
+          case "$PR_NUMBER" in
+            ''|*[!0-9]*) echo "::error::Could not parse pull request number."; exit 1 ;;
+          esac
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for pull-request checks
+        if: steps.agent.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr checks "${{ steps.pr.outputs.number }}" --watch --interval 10
+
+      - name: Verify exact proposal and merge
+        if: steps.agent.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          EXPECTED_BRANCH: cloudflare-ai/proposal-${{ github.run_id }}
+        run: |
+          git fetch origin main --quiet
+          BASE_SHA="$(git rev-parse origin/main)"
+          EXPECTED_HEAD="$(git rev-parse HEAD)"
+          PR_JSON="$(gh pr view "$PR_NUMBER" --json state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,files)"
+          python - "$PR_JSON" "$BASE_SHA" "$EXPECTED_HEAD" "$EXPECTED_BRANCH" <<'PY'
+          import json
+          import sys
+
+          pr = json.loads(sys.argv[1])
+          base_sha, head_sha, expected_branch = sys.argv[2:]
+          if pr.get("state") != "OPEN" or pr.get("isDraft"):
+              raise SystemExit("PR is not an open, ready-for-review proposal.")
+          if pr.get("baseRefName") != "main" or pr.get("headRefName") != expected_branch:
+              raise SystemExit("PR base or proposal branch does not match this workflow run.")
+          if pr.get("headRefOid") != head_sha:
+              raise SystemExit("PR head changed after validation.")
+          if pr.get("baseRefOid") != base_sha:
+              raise SystemExit("main advanced during validation; refusing to merge a stale proposal.")
+          paths = [item.get("path", "") for item in pr.get("files", [])]
+          if len(paths) != 1 or not paths[0].startswith("game/src/"):
+              raise SystemExit(f"Unexpected proposal file scope: {paths!r}")
+          print(f"Verified PR #{pr.get('number')} against main {base_sha}; changed file: {paths[0]}")
+          PY
+          gh pr merge "$PR_NUMBER" --squash --delete-branch
+          MERGED_JSON="$(gh pr view "$PR_NUMBER" --json state,mergedAt,mergeCommit)"
+          python - "$MERGED_JSON" <<'PY'
+          import json
+          import sys
+
+          pr = json.loads(sys.argv[1])
+          if pr.get("state") != "CLOSED" or not pr.get("mergedAt") or not pr.get("mergeCommit", {}).get("oid"):
+              raise SystemExit("GitHub did not confirm a completed merge.")
+          print("Verified merge commit:", pr["mergeCommit"]["oid"])
+          PY
+          
