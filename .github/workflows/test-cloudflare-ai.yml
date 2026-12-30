@@ -1,0 +1,73 @@
+name: Test Cloudflare AI connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-cloudflare-ai:
+    name: Verify authenticated Worker and model response
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required secret exists
+        env:
+          WORKER_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_AUTH_TOKEN }}
+        run: |
+          if [ -z "$WORKER_TOKEN" ]; then
+            echo "::error::Add the CLOUDFLARE_WORKER_AUTH_TOKEN repository secret before running this workflow."
+            exit 1
+          fi
+
+      - name: Check Worker health
+        env:
+          WORKER_URL: https://roblox-ai-agent.brokeashell68.workers.dev
+        run: |
+          curl --fail --silent --show-error "$WORKER_URL/health" |
+            python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "ok" and d.get("service") == "roblox-ai-agent", d; print("Worker health: OK")'
+
+      - name: Send a harmless test prompt to GLM-4.7-Flash
+        env:
+          WORKER_URL: https://roblox-ai-agent.brokeashell68.workers.dev
+          WORKER_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_AUTH_TOKEN }}
+        run: |
+          set -eu
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+
+          status="$(curl --silent --show-error \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
+            --request POST "$WORKER_URL/v1/chat/completions" \
+            --header "Authorization: Bearer $WORKER_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"messages":[{"role":"user","content":"Reply with exactly this text and nothing else: CLOUDFLARE_AI_OK"}],"max_completion_tokens":64,"temperature":0}')"
+
+          if [ "$status" != "200" ]; then
+            echo "::error::Worker inference request returned HTTP $status"
+            cat "$response_file"
+            exit 1
+          fi
+
+          python3 - "$response_file" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              data = json.load(handle)
+
+          choices = data.get("choices")
+          if not isinstance(choices, list) or not choices:
+              raise SystemExit("The Worker returned no chat completion choices.")
+
+          message = choices[0].get("message", {})
+          content = message.get("content", "")
+          if not isinstance(content, str) or "CLOUDFLARE_AI_OK" not in content:
+              raise SystemExit(f"Unexpected model response: {content!r}")
+
+          print(f"Model: {data.get('model', 'not reported')}")
+          print("Inference test: PASSED")
+          print(f"Model reply: {content}")
+          PY
