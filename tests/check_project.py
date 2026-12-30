@@ -341,11 +341,11 @@ class ProjectScaffoldTests(unittest.TestCase):
             SimpleNamespace(stdout=""),
         ]
         patch_text = (
-            "--- a/game/src/client/RoundClient.client.lua\\n"
-            "+++ b/game/src/client/RoundClient.client.lua\\n"
-            "@@ -1 +1 @@\\n"
-            "-old\\n"
-            "+new\\n"
+            "--- a/game/src/client/RoundClient.client.lua\n"
+            "+++ b/game/src/client/RoundClient.client.lua\n"
+            "@@ -1 +1 @@\n"
+            "-old\n"
+            "+new\n"
         )
         with patch.object(agent, "git", side_effect=responses):
             self.assertEqual(agent.apply(patch_text), [])
