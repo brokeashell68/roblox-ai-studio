@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
 
       - name: Compile Python automation scripts
-        run: python -m py_compile scripts/publish_roblox_staging.py scripts/roblox_team_test.py tests/check_project.py
+        run: python -m py_compile scripts/ai_maintenance_agent.py scripts/publish_roblox_staging.py scripts/roblox_team_test.py tests/check_project.py
 
       - name: Validate project and gameplay contracts
         run: python -m unittest discover -s tests -p 'check_*.py' -v
