@@ -15,15 +15,6 @@ end
 local spawn = facility:FindFirstChild("ShiftSpawn")
 assert(spawn and spawn:IsA("SpawnLocation"), "Missing player spawn")
 
-local controlRoom = facility:FindFirstChild("control_room")
-local securityOffice = facility:FindFirstChild("security_office")
-local entrance = facility:FindFirstChild("entrance")
-
-local clock = controlRoom:FindFirstChild("WallClock")
-local chair = securityOffice:FindFirstChild("OfficeChair")
-local badge = entrance:FindFirstChild("VisitorBadgeBoard")
-assert(clock and chair and badge, "One or more anomaly props are missing")
-
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
 assert(remotes, "Server remotes folder was not created")
 assert(remotes:FindFirstChild("RoundStatus") and remotes.RoundStatus:IsA("RemoteEvent"), "RoundStatus RemoteEvent missing")
@@ -32,19 +23,77 @@ assert(remotes:FindFirstChild("SubmitReport") and remotes.SubmitReport:IsA("Remo
 local services = ServerScriptService:WaitForChild("Server"):WaitForChild("Services")
 local FacilityBuilder = require(services:WaitForChild("FacilityBuilder"))
 
+local function reset()
+    FacilityBuilder.ApplyAnomaly("")
+end
+
+local controlRoom = facility:FindFirstChild("control_room")
+local securityOffice = facility:FindFirstChild("security_office")
+local entrance = facility:FindFirstChild("entrance")
+local clock = controlRoom:FindFirstChild("WallClock")
+local clockGui = clock:FindFirstChildWhichIsA("SurfaceGui")
+local clockDisplay = clockGui:FindFirstChild("Display")
+local monitor = controlRoom:FindFirstChild("CameraMonitor")
+local monitorDisplay = monitor:FindFirstChildWhichIsA("SurfaceGui"):FindFirstChild("Display")
+local ceilingLight = controlRoom:FindFirstChild("CeilingLight")
+local chair = securityOffice:FindFirstChild("OfficeChair")
+local drawer = securityOffice:FindFirstChild("CabinetDrawer")
+local badge = entrance:FindFirstChild("VisitorBadgeBoard")
+local badgeGui = badge:FindFirstChildWhichIsA("SurfaceGui")
+local badgeDisplay = badgeGui:FindFirstChild("Display")
+local entryLight = entrance:FindFirstChild("EntryStatusLight")
+assert(clock and monitor and ceilingLight and chair and drawer and badge and entryLight, "One or more anomaly props are missing")
+
 FacilityBuilder.ApplyAnomaly("clock_wrong_time")
-local clockDisplay = clock:FindFirstChildWhichIsA("SurfaceGui"):FindFirstChild("Display")
-assert(clockDisplay.Text == "SHIFT TIME  09:47", "Clock anomaly did not apply")
-FacilityBuilder.ApplyAnomaly("")
+assert(clockDisplay.Text == "SHIFT TIME  09:47", "Clock-time anomaly did not apply")
+reset()
+
+FacilityBuilder.ApplyAnomaly("clock_missing")
+assert(clock.Transparency == 1 and clockGui.Enabled == false, "Missing-clock anomaly did not apply")
+reset()
+assert(clock.Transparency == 0 and clockGui.Enabled == true, "Clock did not reset")
+
+FacilityBuilder.ApplyAnomaly("monitor_offline")
+assert(monitorDisplay.Text == "CAM 01  /  SIGNAL LOST", "Offline-monitor anomaly did not apply")
+reset()
+assert(monitorDisplay.Text == "CAM 01  /  NORMAL", "Monitor did not reset")
+
+FacilityBuilder.ApplyAnomaly("ceiling_light_off")
+assert(ceilingLight.Transparency == 1, "Ceiling-light anomaly did not apply")
+reset()
+assert(ceilingLight.Transparency == 0, "Ceiling light did not reset")
 
 FacilityBuilder.ApplyAnomaly("chair_missing")
 assert(chair.Transparency == 1 and chair.CanCollide == false, "Missing-chair anomaly did not apply")
-FacilityBuilder.ApplyAnomaly("")
+reset()
+assert(chair.Transparency == 0 and chair.CanCollide == true, "Chair did not reset")
+
+local chairNormal = chair:GetAttribute("NormalPosition")
+FacilityBuilder.ApplyAnomaly("chair_moved")
+assert(chair.Position ~= chairNormal, "Moved-chair anomaly did not apply")
+reset()
+assert(chair.Position == chairNormal, "Chair position did not reset")
+
+local drawerNormal = drawer:GetAttribute("NormalPosition")
+FacilityBuilder.ApplyAnomaly("cabinet_open")
+assert(drawer.Position ~= drawerNormal, "Open-cabinet anomaly did not apply")
+reset()
+assert(drawer.Position == drawerNormal, "Cabinet drawer did not reset")
 
 FacilityBuilder.ApplyAnomaly("visitor_wrong_badge")
-local badgeDisplay = badge:FindFirstChildWhichIsA("SurfaceGui"):FindFirstChild("Display")
-assert(badgeDisplay.Text == "VISITOR  /  REVOKED", "Visitor badge anomaly did not apply")
-FacilityBuilder.ApplyAnomaly("")
+assert(badgeDisplay.Text == "VISITOR  /  REVOKED", "Visitor-badge anomaly did not apply")
+reset()
+assert(badgeDisplay.Text == "VISITOR  /  APPROVED", "Visitor badge did not reset")
+
+FacilityBuilder.ApplyAnomaly("badge_missing")
+assert(badge.Transparency == 1 and badgeGui.Enabled == false, "Missing-badge anomaly did not apply")
+reset()
+assert(badge.Transparency == 0 and badgeGui.Enabled == true, "Badge did not reset")
+
+FacilityBuilder.ApplyAnomaly("entry_light_red")
+assert(entryLight.Color == Color3.fromRGB(255, 55, 55), "Entry-light anomaly did not apply")
+reset()
+assert(entryLight.Color == Color3.fromRGB(70, 255, 120), "Entry light did not reset")
 
 local deadline = os.clock() + 25
 while workspace:GetAttribute("NightShiftPhase") ~= "Active" and os.clock() < deadline do
@@ -58,6 +107,6 @@ return {
     roomCount = #expectedRooms,
     spawnExists = true,
     remotesReady = true,
-    anomalyMutationsPassed = 3,
+    anomalyMutationsPassed = 10,
     roundPhase = workspace:GetAttribute("NightShiftPhase"),
 }

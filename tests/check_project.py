@@ -49,13 +49,26 @@ class ProjectScaffoldTests(unittest.TestCase):
             with self.subTest(path=str(path)):
                 self.assertTrue(path.is_file())
 
-    def test_anomaly_catalog_has_three_server_side_scenarios(self):
+    def test_anomaly_catalog_has_ten_server_side_scenarios(self):
         catalog = (ROOT / "game/src/server/Services/AnomalyCatalog.lua").read_text(encoding="utf-8")
+        builder = (ROOT / "game/src/server/Services/FacilityBuilder.lua").read_text(encoding="utf-8")
         ids = re.findall(r'^\s+Id = "([a-z_]+)",$', catalog, re.MULTILINE)
-        self.assertEqual(len(ids), 3)
-        self.assertEqual(len(set(ids)), 3)
+        self.assertEqual(len(ids), 10)
+        self.assertEqual(len(set(ids)), 10)
         for field in ("RoomId", "Category", "PublicHint"):
             self.assertIn(field, catalog)
+        for anomaly_id in ids:
+            with self.subTest(anomaly=anomaly_id):
+                self.assertIn(f'anomalyId == "{anomaly_id}"', builder)
+
+    def test_team_test_smoke_covers_all_ten_anomaly_mutations_and_resets(self):
+        smoke = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
+        catalog = (ROOT / "game/src/server/Services/AnomalyCatalog.lua").read_text(encoding="utf-8")
+        ids = re.findall(r'^\s+Id = "([a-z_]+)",$', catalog, re.MULTILINE)
+        for anomaly_id in ids:
+            with self.subTest(anomaly=anomaly_id):
+                self.assertIn(f'ApplyAnomaly("{anomaly_id}")', smoke)
+        self.assertGreaterEqual(smoke.count("reset()"), 10)
 
     def test_server_validates_reports_without_sending_answer_id(self):
         server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
