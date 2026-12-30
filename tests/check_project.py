@@ -27,6 +27,8 @@ class ProjectScaffoldTests(unittest.TestCase):
             ROOT / "game/src/server/Services/FacilityBuilder.lua",
             ROOT / "game/src/server/Services/RoundService.lua",
             ROOT / "game/src/client/RoundClient.client.lua",
+            ROOT / "tests/roblox_team_test_smoke.luau",
+            ROOT / "scripts/roblox_team_test.py",
         ]
         for path in required:
             with self.subTest(path=str(path)):
@@ -54,6 +56,17 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn('WaitForChild("RoundStatus")', client)
         self.assertIn('WaitForChild("SubmitReport")', client)
         self.assertIn("InvokeServer", client)
+
+    def test_round_diagnostics_do_not_expose_the_answer(self):
+        server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
+        self.assertIn('SetAttribute("NightShiftPhase", phase)', server)
+        self.assertIn('SetAttribute("NightShiftRemainingSeconds", remainingSeconds())', server)
+        self.assertNotIn('SetAttribute("NightShiftAnomalyId"', server)
+
+    def test_cloud_smoke_test_checks_real_facility_and_anomaly_props(self):
+        smoke = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
+        for expected in ("NightShiftFacility", "WallClock", "OfficeChair", "VisitorBadgeBoard", "NIGHT_SHIFT_TEAM_TEST_SMOKE_OK"):
+            self.assertIn(expected, smoke)
 
 
 if __name__ == "__main__":

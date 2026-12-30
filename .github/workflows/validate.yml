@@ -22,6 +22,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Compile Python automation scripts
+        run: python -m py_compile scripts/roblox_team_test.py tests/check_project.py
+
       - name: Validate project and gameplay contracts
         run: python -m unittest discover -s tests -p 'check_*.py' -v
 
@@ -38,7 +41,7 @@ jobs:
           while IFS= read -r -d '' file; do
             echo "Compiling $file"
             ./luau-bin/luau-compile "$file" >/dev/null
-          done < <(find game/src -type f -name '*.lua' -print0)
+          done < <(find game/src tests -type f \( -name '*.lua' -o -name '*.luau' \) -print0)
 
       - name: Install pinned Rojo
         run: |
@@ -59,3 +62,24 @@ jobs:
           path: dist/RobloxAIStudio.rbxlx
           if-no-files-found: error
           retention-days: 14
+
+  roblox-staging-team-test:
+    name: Roblox staging Team Test smoke test
+    needs: validate-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ROBLOX_STAGING_UNIVERSE_ID != '' && vars.ROBLOX_STAGING_PLACE_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run cloud Team Test smoke test
+        env:
+          ROBLOX_STAGING_OPEN_CLOUD_API_KEY: ${{ secrets.ROBLOX_STAGING_OPEN_CLOUD_API_KEY }}
+          ROBLOX_STAGING_UNIVERSE_ID: ${{ vars.ROBLOX_STAGING_UNIVERSE_ID }}
+          ROBLOX_STAGING_PLACE_ID: ${{ vars.ROBLOX_STAGING_PLACE_ID }}
+        run: python scripts/roblox_team_test.py
