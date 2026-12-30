@@ -30,6 +30,13 @@ local CATEGORY_OPTIONS = {
     { Id = "SuspiciousVisitor", Label = "Suspicious visitor" },
 }
 
+local ROOM_CENTERS = {
+    control_room = Vector3.new(-38, 0, 0),
+    security_office = Vector3.new(0, 0, 0),
+    entrance = Vector3.new(38, 0, 0),
+}
+local MAX_REPORT_DISTANCE = 24
+
 local function remainingSeconds()
     if phase ~= "Active" then
         return 0
@@ -143,6 +150,18 @@ local function handleReport(player, payload)
         or not isAllowedOption(CATEGORY_OPTIONS, payload.categoryId) then
         return { success = false, reason = "InvalidChoice" }
     end
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root or not root:IsA("BasePart") then
+        return { success = false, reason = "CharacterUnavailable" }
+    end
+
+    local offset = root.Position - ROOM_CENTERS[payload.roomId]
+    local horizontalDistance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+    if horizontalDistance > MAX_REPORT_DISTANCE or math.abs(offset.Y) > 12 then
+        return { success = false, reason = "TooFarFromRoom" }
+    end
+
 
     local now = os.clock()
     local previous = lastReportAt[player.UserId] or 0
