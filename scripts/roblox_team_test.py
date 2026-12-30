@@ -184,7 +184,7 @@ def main():
     finally:
         if job_id:
             try:
-                request("DELETE", f"{root}/game-servers/{job_id}", api_key, retry_registration=True)
+                request("DELETE", f"{root}/game-servers/{job_id}", api_key)
                 print("Stopped temporary Roblox Team Test server.")
             except Exception as exc:
                 print(f"Warning: could not stop Team Test server automatically: {exc}", file=sys.stderr)
