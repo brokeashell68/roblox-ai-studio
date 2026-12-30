@@ -1,0 +1,18 @@
+{
+  "name": "RobloxAIStudio",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "game/src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": {
+        "$path": "game/src/server"
+      }
+    }
+  }
+}
