@@ -1,5 +1,6 @@
--- Server entry point for the first playable prototype slice.
-local RoundService = require(script.Parent:WaitForChild("Services"):WaitForChild("RoundService"))
-
-RoundService.Init()
-print("[Night Shift: Signal Desk] Server started.")
+-- Server entry point for the first cooperative expedition slice.
+local WorldBuilder = require(script.Parent:WaitForChild("Services"):WaitForChild("WorldBuilder"))
+local ExpeditionService = require(script.Parent:WaitForChild("Services"):WaitForChild("ExpeditionService"))
+local world = WorldBuilder.Build()
+ExpeditionService.Init(world)
+print("[Expedition Recovery] Server started.")

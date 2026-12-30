@@ -1,24 +1,18 @@
 {
-  "name": "RobloxAIStudio",
+  "name": "ExpeditionRecovery",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
-      "Shared": {
-        "$path": "game/src/shared"
-      }
+      "Shared": { "$path": "game/src/shared" }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "Server": {
-        "$path": "game/src/server"
-      }
+      "Server": { "$path": "game/src/server" }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
-      "StarterPlayerScripts": {
-        "$path": "game/src/client"
-      }
+      "StarterPlayerScripts": { "$path": "game/src/client" }
     }
   }
 }

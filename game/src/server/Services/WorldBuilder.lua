@@ -1,0 +1,157 @@
+-- Native-part world builder for the stylised first expedition slice.
+local Lighting = game:GetService("Lighting")
+local WorldBuilder = {}
+
+local C = {
+    deep = Color3.fromRGB(12, 22, 34), wall = Color3.fromRGB(27, 43, 57),
+    panel = Color3.fromRGB(39, 61, 76), metal = Color3.fromRGB(67, 91, 105),
+    pale = Color3.fromRGB(177, 204, 211), cyan = Color3.fromRGB(66, 219, 220),
+    amber = Color3.fromRGB(255, 177, 84), water = Color3.fromRGB(18, 95, 119),
+}
+
+local function part(parent, name, size, cf, color, material, transparency)
+    local p = Instance.new("Part")
+    p.Name, p.Size, p.CFrame = name, size, cf
+    p.Anchored, p.TopSurface, p.BottomSurface = true, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+    p.Color, p.Material, p.Transparency = color, material or Enum.Material.Metal, transparency or 0
+    p.Parent = parent
+    return p
+end
+
+local function light(parent, color, brightness, range)
+    local l = Instance.new("PointLight")
+    l.Color, l.Brightness, l.Range, l.Shadows = color, brightness, range, true
+    l.Parent = parent
+end
+
+local function sign(parent, name, text, size, cf, color)
+    local p = part(parent, name, size, cf, C.deep)
+    local gui = Instance.new("SurfaceGui")
+    gui.Face, gui.CanvasSize, gui.LightInfluence = Enum.NormalId.Front, Vector2.new(900, 260), 0
+    gui.Parent = p
+    local label = Instance.new("TextLabel")
+    label.Size, label.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+    label.Text, label.TextColor3 = text, color or C.pale
+    label.Font, label.TextScaled = Enum.Font.GothamBold, true
+    label.Parent = gui
+    return p
+end
+
+local function prompt(parent, name, action, object, distance)
+    local p = Instance.new("ProximityPrompt")
+    p.Name, p.ActionText, p.ObjectText = name, action, object
+    p.HoldDuration, p.MaxActivationDistance, p.RequiresLineOfSight = 0.35, distance or 10, false
+    p.Parent = parent
+    return p
+end
+
+local function buildPod(parent, center, name, promptsEnabled)
+    local model = Instance.new("Model")
+    model.Name, model.Parent = name, parent
+    local function make(n, s, offset, color, material, transparency)
+        return part(model, n, s, CFrame.new(center + offset), color, material, transparency)
+    end
+    make("PodFloor", Vector3.new(18, 1, 15), Vector3.new(0, 0, 0), C.metal, Enum.Material.DiamondPlate)
+    make("LeftHull", Vector3.new(1, 8, 15), Vector3.new(-9, 4, 0), C.wall)
+    make("RightHull", Vector3.new(1, 8, 15), Vector3.new(9, 4, 0), C.wall)
+    make("RearHull", Vector3.new(18, 8, 1), Vector3.new(0, 4, -7), C.panel)
+    make("RoofRib", Vector3.new(18, 0.7, 1), Vector3.new(0, 8, 0), C.metal)
+    make("CockpitGlass", Vector3.new(13, 4, 0.35), Vector3.new(0, 5, 7.1), C.cyan, Enum.Material.Glass, 0.38)
+    make("Console", Vector3.new(10, 1.2, 2), Vector3.new(0, 2.2, 4.8), C.deep)
+    local status = make("PodStatusLight", Vector3.new(2, 0.25, 0.25), Vector3.new(0, 3.1, 4.7), C.cyan, Enum.Material.Neon)
+    light(status, C.cyan, 1.3, 18)
+    local seats = {}
+    for i, x in ipairs({ -5.5, -1.8, 1.8, 5.5 }) do
+        local seat = Instance.new("Seat")
+        seat.Name, seat.Size = "CrewSeat" .. i, Vector3.new(2.4, 1, 2.4)
+        seat.CFrame, seat.Anchored = CFrame.new(center + Vector3.new(x, 2, -2.2)), true
+        seat.Color, seat.Material, seat.Parent = C.panel, Enum.Material.Metal, model
+        part(model, "SeatBack" .. i, Vector3.new(2.4, 2.2, 0.5), CFrame.new(center + Vector3.new(x, 3.5, -3.25)), C.wall)
+        if promptsEnabled then prompt(seat, "EnterPodSeat", "Sit", "Crew pod", 9) end
+        table.insert(seats, seat)
+    end
+    local door = make("HatchDoor", Vector3.new(12, 7, 0.7), Vector3.new(0, 3.6, 7.7), C.metal)
+    door:SetAttribute("ClosedCFrame", door.CFrame)
+    local trim = make("HatchTrim", Vector3.new(13, 0.35, 0.9), Vector3.new(0, 7.2, 7.65), C.amber, Enum.Material.Neon)
+    light(trim, C.amber, 0.8, 12)
+    return model, seats, door
+end
+
+local function buildHQ(root)
+    local hub = Instance.new("Model")
+    hub.Name, hub.Parent = "Headquarters", root
+    part(hub, "MainFloor", Vector3.new(150, 2, 120), CFrame.new(0, -1, 0), C.deep, Enum.Material.Slate)
+    part(hub, "BackWall", Vector3.new(150, 24, 2), CFrame.new(0, 11, -60), C.wall)
+    part(hub, "LeftWall", Vector3.new(2, 24, 120), CFrame.new(-75, 11, 0), C.wall)
+    part(hub, "RightWall", Vector3.new(2, 24, 120), CFrame.new(75, 11, 0), C.wall)
+    part(hub, "RoofBeamA", Vector3.new(150, 2, 3), CFrame.new(0, 22, -35), C.panel)
+    part(hub, "RoofBeamB", Vector3.new(150, 2, 3), CFrame.new(0, 22, 35), C.panel)
+    sign(hub, "HeadquartersSign", "RECOVERY OPERATIONS  /  HQ", Vector3.new(36, 8, 0.8), CFrame.new(0, 15, -58.7), C.cyan)
+    local board = sign(hub, "ContractBoard", "EXPEDITION BOARD  /  SUNKEN STATION", Vector3.new(25, 12, 1), CFrame.new(-43, 8, -54), C.amber)
+    prompt(board, "ContractBoardPrompt", "Review contract", "Expedition board", 12)
+    part(hub, "BriefingTable", Vector3.new(18, 2, 8), CFrame.new(-43, 2, -34), C.metal, Enum.Material.DiamondPlate)
+    part(hub, "PodDock", Vector3.new(36, 2, 34), CFrame.new(38, 0, 20), C.panel, Enum.Material.DiamondPlate)
+    local beacon = part(hub, "DockBeacon", Vector3.new(2, 5, 2), CFrame.new(38, 4, 0), C.amber, Enum.Material.Neon)
+    light(beacon, C.amber, 1.5, 26)
+    local pod, seats = buildPod(hub, Vector3.new(38, 2, 20), "DeparturePod", true)
+    local spawn = Instance.new("SpawnLocation")
+    spawn.Name, spawn.Size, spawn.CFrame = "HQSpawn", Vector3.new(8, 1, 8), CFrame.new(0, 2, 42)
+    spawn.Anchored, spawn.Neutral, spawn.Transparency = true, true, 1
+    spawn.Parent = hub
+    return { model = hub, seats = seats, spawn = spawn, pod = pod }
+end
+
+local function buildStation(root)
+    local station = Instance.new("Model")
+    station.Name, station.Parent = "SunkenStation", root
+    local o = Vector3.new(650, 0, 0)
+    part(station, "StationFloor", Vector3.new(120, 2, 100), CFrame.new(o + Vector3.new(0, -1, 0)), C.deep, Enum.Material.Concrete)
+    part(station, "RearBulkhead", Vector3.new(120, 20, 2), CFrame.new(o + Vector3.new(0, 9, -50)), C.wall)
+    part(station, "LeftBulkhead", Vector3.new(2, 20, 100), CFrame.new(o + Vector3.new(-60, 9, 0)), C.wall)
+    part(station, "RightBulkhead", Vector3.new(2, 20, 100), CFrame.new(o + Vector3.new(60, 9, 0)), C.wall)
+    part(station, "CeilingRib1", Vector3.new(120, 1, 2), CFrame.new(o + Vector3.new(0, 18, -25)), C.metal)
+    part(station, "CeilingRib2", Vector3.new(120, 1, 2), CFrame.new(o + Vector3.new(0, 18, 25)), C.metal)
+    for _, x in ipairs({ -42, -14, 14, 42 }) do
+        local lamp = part(station, "CyanStripLight", Vector3.new(12, 0.3, 0.8), CFrame.new(o + Vector3.new(x, 17, 0)), C.cyan, Enum.Material.Neon)
+        light(lamp, C.cyan, 0.8, 24)
+    end
+    sign(station, "StationSign", "SUNKEN STATION  /  SECTOR 04", Vector3.new(30, 6, 0.6), CFrame.new(o + Vector3.new(0, 14, -48.7)), C.amber)
+    for _, x in ipairs({ -38, 38 }) do
+        local water = part(station, "FloodWater", Vector3.new(24, 0.35, 54), CFrame.new(o + Vector3.new(x, 0.15, 4)), C.water, Enum.Material.Glass, 0.24)
+        water.CanCollide = false
+    end
+    local pod, arrivalSeats, arrivalDoor = buildPod(station, o + Vector3.new(-35, 2, 25), "ArrivalPod", false)
+    part(station, "RelayGeneratorBase", Vector3.new(12, 2, 10), CFrame.new(o + Vector3.new(27, 0, -18)), C.metal, Enum.Material.DiamondPlate)
+    local relay = part(station, "RelayCore", Vector3.new(5, 8, 5), CFrame.new(o + Vector3.new(27, 5, -18)), C.amber, Enum.Material.Neon)
+    light(relay, C.amber, 2, 30)
+    local relayPrompt = prompt(relay, "RestoreRelayPrompt", "Restore power", "Station relay", 12)
+    local beacon = part(station, "ExtractionBeacon", Vector3.new(8, 7, 8), CFrame.new(o + Vector3.new(0, 3, 39)), C.cyan, Enum.Material.Neon, 0.2)
+    light(beacon, C.cyan, 1.8, 32)
+    local extractionPrompt = prompt(beacon, "ExtractionPrompt", "Extract crew", "Return to headquarters", 12)
+    extractionPrompt.Enabled = false
+    return {
+        model = station, pod = pod, arrivalSeats = arrivalSeats, arrivalDoor = arrivalDoor,
+        relay = relay, relayPrompt = relayPrompt, extractionPrompt = extractionPrompt,
+        missionSpawn = CFrame.new(o + Vector3.new(-35, 4, 39)),
+    }
+end
+
+function WorldBuilder.Build()
+    local old = workspace:FindFirstChild("ExpeditionWorld")
+    if old then old:Destroy() end
+    local root = Instance.new("Folder")
+    root.Name, root.Parent = "ExpeditionWorld", workspace
+    Lighting.ClockTime, Lighting.Brightness = 18.3, 2
+    Lighting.Ambient = Color3.fromRGB(78, 94, 112)
+    Lighting.OutdoorAmbient = Color3.fromRGB(40, 54, 72)
+    local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+    atmosphere.Density, atmosphere.Offset = 0.28, 0.12
+    atmosphere.Color, atmosphere.Decay = Color3.fromRGB(159, 191, 205), Color3.fromRGB(30, 49, 68)
+    atmosphere.Glare, atmosphere.Haze, atmosphere.Parent = 0.12, 1.3, Lighting
+    local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
+    grade.Brightness, grade.Contrast, grade.Saturation = -0.03, 0.12, -0.08
+    grade.TintColor, grade.Parent = Color3.fromRGB(204, 225, 235), Lighting
+    return { root = root, headquarters = buildHQ(root), expedition = buildStation(root) }
+end
+
+return WorldBuilder
