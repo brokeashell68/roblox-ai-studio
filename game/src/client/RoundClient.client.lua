@@ -111,6 +111,7 @@ local submitButton = Instance.new("TextButton")
 submitButton.Name = "SubmitReport"
 submitButton.Position = UDim2.fromOffset(14, 262)
 submitButton.Size = UDim2.new(1, -28, 0, 36)
+submitButton.Active = false
 submitButton.Text = "SUBMIT REPORT"
 submitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 submitButton.TextSize = 14
