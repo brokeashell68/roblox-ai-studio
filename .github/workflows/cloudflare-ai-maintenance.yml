@@ -114,7 +114,7 @@ jobs:
           RUN_ID=""
           for attempt in $(seq 1 30); do
             : "$attempt"
-            RUN_ID="$(gh run list --workflow validate.yml --branch "$EXPECTED_BRANCH" --event workflow_dispatch --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \\"$EXPECTED_HEAD\\") | .databaseId" | head -n 1)"
+            RUN_ID="$(EXPECTED_HEAD="$EXPECTED_HEAD" gh run list --workflow validate.yml --branch "$EXPECTED_BRANCH" --event workflow_dispatch --limit 10 --json databaseId,headSha --jq '.[] | select(.headSha == env.EXPECTED_HEAD) | .databaseId' | head -n 1)"
             if [ -n "$RUN_ID" ]; then
               break
             fi
