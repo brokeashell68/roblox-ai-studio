@@ -112,6 +112,16 @@ class ProjectScaffoldTests(unittest.TestCase):
         client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
         self.assertIn('result.remaining == 0 and "Shift secured!" or "Correct report! Keep inspecting."', client)
 
+    def test_server_requires_presence_in_the_reported_room(self):
+        server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
+        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn("local ROOM_CENTERS = {", server)
+        self.assertIn("local MAX_REPORT_DISTANCE = 24", server)
+        self.assertIn('FindFirstChild("HumanoidRootPart")', server)
+        self.assertIn("horizontalDistance > MAX_REPORT_DISTANCE", server)
+        self.assertIn('reason = "TooFarFromRoom"', server)
+        self.assertIn('result.reason == "TooFarFromRoom"', client)
+
     def test_round_diagnostics_do_not_expose_the_answer(self):
         server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
         self.assertIn('SetAttribute("NightShiftPhase", phase)', server)

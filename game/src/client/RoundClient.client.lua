@@ -199,6 +199,8 @@ submitButton.Activated:Connect(function()
         feedbackLabel.Text = result.remaining == 0 and "Shift secured!" or "Correct report! Keep inspecting."
     elseif result.reason == "IncorrectReport" then
         feedbackLabel.Text = "Not quite. Re-check the facility."
+    elseif result.reason == "TooFarFromRoom" then
+        feedbackLabel.Text = "Move closer to that room before reporting."
     elseif result.reason == "RateLimited" then
         feedbackLabel.Text = "Wait a moment before reporting again."
     else
