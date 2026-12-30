@@ -115,6 +115,6 @@ return {
     roomCount = #expectedRooms,
     spawnExists = true,
     remotesReady = true,
-    anomalyMutationsPassed = 3,
+    anomalyMutationsPassed = 10,
     roundPhase = workspace:GetAttribute("NightShiftPhase"),
 }
