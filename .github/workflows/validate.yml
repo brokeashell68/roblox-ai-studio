@@ -31,7 +31,6 @@ jobs:
           mkdir -p luau-bin
           unzip -q luau.zip -d luau-bin
           chmod +x luau-bin/luau-compile
-          ./luau-bin/luau-compile --version || true
 
       - name: Compile every Luau source file
         shell: bash
