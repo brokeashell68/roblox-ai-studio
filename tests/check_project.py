@@ -317,5 +317,13 @@ class ProjectScaffoldTests(unittest.TestCase):
                 "+++ b/game/src/client/RoundClient.client.lua\n"
             )
 
+
+    def test_client_preserves_report_choices_between_timer_updates(self):
+        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn("local previousPhase = latestState and latestState.phase", client)
+        self.assertIn('state.phase == "Active" and previousPhase ~= "Active"', client)
+        self.assertIn("selectedRoom = nil", client)
+        self.assertIn("selectedCategory = nil", client)
+
 if __name__ == "__main__":
     unittest.main()
