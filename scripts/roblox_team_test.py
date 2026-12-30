@@ -111,6 +111,7 @@ def main():
     api_key = os.environ.get("ROBLOX_STAGING_OPEN_CLOUD_API_KEY", "").strip()
     universe_id = os.environ.get("ROBLOX_STAGING_UNIVERSE_ID", "").strip()
     place_id = os.environ.get("ROBLOX_STAGING_PLACE_ID", "").strip()
+    place_version = os.environ.get("ROBLOX_STAGING_PLACE_VERSION", "").strip()
     configured = {
         "ROBLOX_STAGING_OPEN_CLOUD_API_KEY": api_key,
         "ROBLOX_STAGING_UNIVERSE_ID": universe_id,
@@ -124,13 +125,17 @@ def main():
     if missing:
         raise RuntimeError("Incomplete staging configuration; missing: " + ", ".join(missing))
 
+    if place_version and not place_version.isdigit():
+        raise RuntimeError("ROBLOX_STAGING_PLACE_VERSION must contain only digits.")
+
     root = f"/universes/{universe_id}/places/{place_id}"
+    server_collection = f"{root}/versions/{place_version}/game-servers" if place_version else f"{root}/game-servers"
     job_id = None
     failed = False
     try:
         server = request(
             "POST",
-            f"{root}/game-servers",
+            server_collection,
             api_key,
             {"serverType": "TEAM_TEST"},
         )
@@ -139,9 +144,11 @@ def main():
         if not job_id:
             raise RuntimeError(f"Roblox did not return a GameServer path: {server!r}")
 
+        # Task endpoints are keyed by the job ID and use the non-versioned route.
+        task_root = f"{root}/game-servers/{job_id}"
         task = request(
             "POST",
-            f"{root}/game-servers/{job_id}/tasks",
+            f"{task_root}/tasks",
             api_key,
             {"script": SMOKE_SCRIPT, "timeoutSeconds": 90},
             retry_registration=True,
@@ -155,7 +162,7 @@ def main():
         while time.monotonic() < deadline:
             current = request(
                 "GET",
-                f"{root}/game-servers/{job_id}/tasks/{task_id}",
+                f"{task_root}/tasks/{task_id}",
                 api_key,
                 retry_registration=True,
             )
@@ -170,7 +177,7 @@ def main():
 
         logs = request(
             "GET",
-            f"{root}/game-servers/{job_id}/tasks/{task_id}/logs",
+            f"{task_root}/tasks/{task_id}/logs",
             api_key,
             retry_registration=True,
         )
@@ -193,7 +200,7 @@ def main():
     finally:
         if job_id:
             try:
-                request("DELETE", f"{root}/game-servers/{job_id}", api_key)
+                request("DELETE", f"{server_collection}/{job_id}", api_key)
                 print("Stopped temporary Roblox Team Test server.")
             except Exception as exc:
                 print(f"Warning: could not stop Team Test server automatically: {exc}", file=sys.stderr)
