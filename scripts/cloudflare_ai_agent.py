@@ -23,7 +23,8 @@ def model(token,prompt):
       {"role":"user","content":prompt}],
       "temperature":0.1,"max_completion_tokens":4096}
     req=urllib.request.Request(URL,data=json.dumps(body).encode(),
-      headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method="POST")
+      headers={"Authorization":"Bearer "+token,"Content-Type":"application/json",
+               "User-Agent":"roblox-ai-studio-agent/1.0"},method="POST")
     try:
       with urllib.request.urlopen(req,timeout=150) as response: data=json.loads(response.read().decode())
     except urllib.error.HTTPError as exc:
