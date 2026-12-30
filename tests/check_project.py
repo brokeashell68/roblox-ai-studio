@@ -350,5 +350,21 @@ class ProjectScaffoldTests(unittest.TestCase):
         with patch.object(agent, "git", side_effect=responses):
             self.assertEqual(agent.apply(patch_text), [])
 
+
+    def test_cloudflare_agent_treats_unapplicable_repair_as_safe_noop(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_failed_repair_noop")
+        with patch.object(agent, "apply", side_effect=[
+            RuntimeError("Patch does not apply cleanly: initial failure"),
+            RuntimeError("Patch does not apply cleanly: repaired context mismatch"),
+        ]) as apply_mock, patch.object(agent, "model", return_value={
+            "summary": "Repair attempted",
+            "patch": "--- a/game/src/client/RoundClient.client.lua\n+++ b/game/src/client/RoundClient.client.lua\n@@ -1 +1 @@\n-old\n+new\n",
+        }) as model_mock:
+            summary, changed = agent.apply_with_repair("test-token", "original prompt", "initial", "bad diff")
+        self.assertEqual(summary, "Repair attempted")
+        self.assertEqual(changed, [])
+        self.assertEqual(apply_mock.call_count, 2)
+        self.assertEqual(model_mock.call_count, 1)
+
 if __name__ == "__main__":
     unittest.main()
