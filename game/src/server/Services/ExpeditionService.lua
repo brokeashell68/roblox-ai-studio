@@ -217,7 +217,9 @@ function Service.Init(builtWorld)
         end)
     end
 
-    world.headquarters.boardPrompt.Triggered:Connect(function(player)\n        if phase == "Lobby" then boardOpened:FireClient(player) end\n    end)\n    world.expedition.relayPrompt.Triggered:Connect(restoreRelay)
+    world.headquarters.boardPrompt.Triggered:Connect(function(player)
+        if phase == "Lobby" then boardOpened:FireClient(player) end\n    end)
+    world.expedition.relayPrompt.Triggered:Connect(restoreRelay)
     world.expedition.extractionPrompt.Triggered:Connect(extractCrew)
     Players.PlayerAdded:Connect(function(player)
         readyByUserId[player.UserId] = nil
