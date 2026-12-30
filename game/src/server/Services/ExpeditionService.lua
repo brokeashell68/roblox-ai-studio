@@ -7,6 +7,7 @@ local Service = {}
 
 local world, phase, contractId, readyByUserId, objectiveComplete
 local stateEvent
+local boardOpened
 
 local contracts = {
     [Config.ContractId] = {
@@ -180,6 +181,8 @@ function Service.Init(builtWorld)
     remotes.Name, remotes.Parent = "Remotes", ReplicatedStorage
     stateEvent = remotes:FindFirstChild("ExpeditionState") or Instance.new("RemoteEvent")
     stateEvent.Name, stateEvent.Parent = "ExpeditionState", remotes
+    boardOpened = remotes:FindFirstChild("ContractBoardOpened") or Instance.new("RemoteEvent")
+    boardOpened.Name, boardOpened.Parent = "ContractBoardOpened", remotes
 
     local getState = remotes:FindFirstChild("GetExpeditionState") or Instance.new("RemoteFunction")
     getState.Name, getState.Parent = "GetExpeditionState", remotes
@@ -214,7 +217,7 @@ function Service.Init(builtWorld)
         end)
     end
 
-    world.expedition.relayPrompt.Triggered:Connect(restoreRelay)
+    world.headquarters.boardPrompt.Triggered:Connect(function(player)\n        if phase == "Lobby" then boardOpened:FireClient(player) end\n    end)\n    world.expedition.relayPrompt.Triggered:Connect(restoreRelay)
     world.expedition.extractionPrompt.Triggered:Connect(extractCrew)
     Players.PlayerAdded:Connect(function(player)
         readyByUserId[player.UserId] = nil
