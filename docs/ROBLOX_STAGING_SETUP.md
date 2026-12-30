@@ -1,6 +1,6 @@
 # Private Roblox staging and cloud smoke tests
 
-This setup is optional. It enables GitHub Actions to run a real Roblox server smoke test without opening Roblox Studio or keeping the PC on.
+This one-time setup enables GitHub Actions to publish builds to a separate private staging experience and run real Roblox server smoke tests without opening Roblox Studio or keeping the PC on.
 
 ## What it does
 
@@ -14,19 +14,23 @@ After the normal Python, Luau, and Rojo checks pass on a push to `main`, the wor
 6. Reads task logs and fails on errors.
 7. Stops the temporary server.
 
-This publishes new versions only inside the separate private staging experience. It never changes the experience's privacy settings, starts a `TEAM_CREATE` server, or publishes to production. The Game Server API is experimental/beta and may change. See the [official Creator Hub API reference](https://create.roblox.com/docs/cloud/reference/features/luau-execution) and [Roblox's beta announcement](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788).
+This publishes new versions only inside the separate private staging experience. It never changes the experience's privacy settings, starts a `TEAM_CREATE` server, or publishes to production. The Game Server API is experimental/beta and may change. See the [official Creator Hub API reference](https://create.roblox.com/docs/cloud/reference/features/luau-execution), [Roblox's beta announcement](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788), and [official place-publishing guide](https://create.roblox.com/docs/cloud/guides/usage-place-publishing).
 
 ## One-time Roblox setup
 
 1. In Roblox Studio, use **File → Publish to Roblox As...** and create a separate experience named **Night Shift: Signal Desk - Staging**. Do not use an existing public production experience.
 2. Keep the staging experience private. Do not enable public access or monetization.
 3. In Creator Dashboard, open **Creations → Experiences**, select the staging experience, and copy its Universe ID and Start Place ID.
-4. Open **Creator Dashboard → Credentials** and create an API key named `GitHub Actions - Staging Team Test`.
-5. Restrict the key to the staging universe only. Grant only the **Luau Execution Session** read and write permissions. Do not grant publishing, universe-write, DataStore, or unrelated permissions.
-6. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
-7. Add this repository secret:
-   - `ROBLOX_STAGING_OPEN_CLOUD_API_KEY` — paste the new API key directly into the GitHub secret field. Never paste it into chat or commit it to the repository.
-8. Add these repository variables:
+4. Open **Creator Dashboard → Credentials** and create two API keys under your user account (not a group account).
+5. Create a publishing key named `GitHub Actions - Private Staging Publish`. Restrict it to the staging universe and grant only the **Publish** operation (`universe:publish`). Do not grant unrelated permissions.
+6. Create a Team Test key named `GitHub Actions - Private Staging Test`. Restrict it to the same staging universe and grant only **Luau Execution Session** read and write permissions (`universe.place.luau-execution-session:read` and `:write`). Do not grant publishing, DataStore, or unrelated permissions.
+7. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+8. Add these repository secrets:
+   - `ROBLOX_STAGING_PUBLISH_API_KEY` — the publishing key.
+   - `ROBLOX_STAGING_OPEN_CLOUD_API_KEY` — the Team Test key.
+
+   Paste each key directly into its GitHub secret field. Never paste either key into chat or commit it to the repository.
+9. Add these repository variables:
    - `ROBLOX_STAGING_UNIVERSE_ID` — the staging Universe ID.
    - `ROBLOX_STAGING_PLACE_ID` — the staging Start Place ID.
 
