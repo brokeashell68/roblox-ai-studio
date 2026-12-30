@@ -37,4 +37,4 @@ Never commit Roblox cookies, API keys, access tokens, or other secrets. Use repo
 
 ## Current status
 
-The repository contains an initial scaffold only. No game concept has been selected and nothing has been published.
+The provisional concept is **Night Shift: Signal Desk**. The repository contains its design and an initial server-side scaffold, but it is not yet a complete playable game. The current GitHub Actions workflow runs lightweight Python scaffold checks only; it does not yet build or playtest a Roblox place. No experience has been published and no automated publishing is configured. See `docs/AUTOMATION_PLAN.md` for the implementation roadmap.
