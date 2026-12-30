@@ -26,6 +26,8 @@ This is an early prototype, not a finished or playtested release. The next requi
 - `default.project.json` — Rojo mapping.
 - `tests/` — Python repository and gameplay-contract checks.
 - `.github/workflows/validate.yml` — cloud validation, Luau compilation, Rojo build, artifact upload, and optional private staging Team Test.
+- `.github/dependabot.yml` — weekly GitHub Actions dependency updates.
+- `.github/pull_request_template.md` — standard review and safety checklist.
 
 ## Development loop
 
