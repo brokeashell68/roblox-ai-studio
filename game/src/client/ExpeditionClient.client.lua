@@ -7,7 +7,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("ExpeditionState")
 local getState = remotes:WaitForChild("GetExpeditionState")
 local chooseContract = remotes:WaitForChild("ChooseContract")
-local setReady = remotes:WaitForChild("SetReady")
+local setReady = remotes:WaitForChild("SetReady")\nlocal boardOpened = remotes:WaitForChild("ContractBoardOpened")
 
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "ExpeditionHUD", false, true
@@ -71,7 +71,7 @@ local function applyState(state)
 
     if state.phase == "Lobby" then
         objectiveLabel.Text = state.localSeated and (state.localReady and "READY — WAITING FOR EVERYONE" or "EVERYONE MUST BE READY TO DEPART") or "OBJECTIVE  /  Board a seat in the pod"
-        contractButton.Visible = not state.localReady
+        contractButton.Visible = boardOpen and not state.localReady
         readyButton.Visible = state.localSeated
         readyButton.Text = state.localReady and "READY — WAITING FOR CREW" or "I'M READY"
         readyButton.Active, readyButton.AutoButtonColor = not state.localReady, not state.localReady
@@ -96,7 +96,7 @@ end
 contractButton.Activated:Connect(function()
     local ok, result = pcall(function() return chooseContract:InvokeServer("sunken_station_relay") end)
     if not ok or not result.success then objectiveLabel.Text = "Contract selection failed. Try again."
-    else objectiveLabel.Text = "Contract selected. Board the pod and take a seat." end
+    else\n        boardOpen = false\n        contractButton.Visible = false\n        objectiveLabel.Text = "Contract selected. Board the pod and take a seat."\n    end
 end)
 
 readyButton.Activated:Connect(function()
@@ -106,7 +106,7 @@ readyButton.Activated:Connect(function()
     end
 end)
 
-stateEvent.OnClientEvent:Connect(function(state)
+boardOpened.OnClientEvent:Connect(function()\n    boardOpen = true\n    if latestState then applyState(latestState) end\nend)\n\nstateEvent.OnClientEvent:Connect(function(state)
     if state.phase == "Departing" and (not latestState or latestState.phase ~= "Departing") then
         fade.Visible, fade.BackgroundTransparency = true, 1
         TweenService:Create(fade, TweenInfo.new(0.45), { BackgroundTransparency = 0 }):Play()
