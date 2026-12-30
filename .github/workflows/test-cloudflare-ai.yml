@@ -43,7 +43,7 @@ jobs:
             --request POST "$WORKER_URL/v1/chat/completions" \
             --header "Authorization: Bearer $WORKER_TOKEN" \
             --header "Content-Type: application/json" \
-            --data '{"messages":[{"role":"user","content":"Reply with exactly this text and nothing else: CLOUDFLARE_AI_OK"}],"max_completion_tokens":64,"temperature":0}')"
+            --data '{"messages":[{"role":"user","content":"Reply with exactly this text and nothing else: CLOUDFLARE_AI_OK"}],"max_completion_tokens":512,"temperature":0}')"
 
           if [ "$status" != "200" ]; then
             echo "::error::Worker inference request returned HTTP $status"
