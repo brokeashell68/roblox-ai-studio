@@ -206,7 +206,13 @@ def apply_with_repair(token, prompt, summary, patch):
     try:
       return summary, apply(patch)
     except RuntimeError as exc:
-      if not str(exc).startswith("Patch does not apply cleanly:"):
+      repairable_errors = (
+        "Patch does not apply cleanly:",
+        "Malformed unified diff hunk body.",
+        "Unified diff contains no valid hunk header.",
+        "Unified diff hunk is empty.",
+      )
+      if not str(exc).startswith(repairable_errors):
         raise
       repair_prompt=prompt+(
         "\n\nYour previous diff was rejected by git apply: "+str(exc)+
