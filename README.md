@@ -7,7 +7,7 @@ An AI-assisted Roblox experience project. GitHub is the source of truth; GitHub 
 The first playable prototype now contains a short anomaly-inspection shift:
 
 - Three inspectable facility rooms: Control Room, Security Office, and Entrance.
-- Ten anomaly variants represented by real changes to facility props.
+- Ten anomaly variants, with two distinct-room anomalies per shift and server-validated reports.
 - A server-owned round timer, anomaly selection, report validation, mistake limit, and score.
 - A client reporting HUD that works with mouse, touch, and gamepad activation.
 - Repeating rounds with an intermission and debrief.

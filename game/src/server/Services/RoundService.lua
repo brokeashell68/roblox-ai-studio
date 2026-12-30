@@ -8,7 +8,8 @@ local FacilityBuilder = require(script.Parent:WaitForChild("FacilityBuilder"))
 local RoundService = {}
 
 local phase = "Intermission"
-local activeAnomaly = nil
+local activeAnomalies = {}
+local roundSucceeded = false
 local roundEndsAt = 0
 local teamScore = 0
 local mistakes = 0
@@ -37,14 +38,24 @@ local function remainingSeconds()
 end
 
 local function publicState()
+    local currentHint = activeAnomalies[1] and activeAnomalies[1].PublicHint or "Prepare for the next shift."
+    local result = ""
+    if phase == "Debrief" then
+        if roundSucceeded then
+            result = string.format("Shift secured: %d anomalies identified.", teamScore)
+        else
+            result = string.format("Shift ended: %d/%d anomalies identified.", teamScore, GameConfig.AnomaliesPerRound)
+        end
+    end
+
     return {
         phase = phase,
         remaining = remainingSeconds(),
-        hint = activeAnomaly and activeAnomaly.PublicHint or "Prepare for the next shift.",
+        hint = currentHint,
         teamScore = teamScore,
         mistakes = mistakes,
         maxMistakes = GameConfig.MaxMistakes,
-        result = phase == "Debrief" and (teamScore > 0 and "Anomaly identified." or "Shift ended. The anomaly was missed.") or "",
+        result = result,
         rooms = ROOM_OPTIONS,
         categories = CATEGORY_OPTIONS,
     }
@@ -64,20 +75,46 @@ local function finishRound(success)
     end
     phase = "Debrief"
     roundEndsAt = 0
+    roundSucceeded = success
     if not success then
-        activeAnomaly = nil
+        activeAnomalies = {}
     end
     broadcastState()
 end
 
+local function applyActiveAnomalies()
+    local anomalyIds = {}
+    for _, anomaly in ipairs(activeAnomalies) do
+        table.insert(anomalyIds, anomaly.Id)
+    end
+    FacilityBuilder.ApplyAnomalies(anomalyIds)
+end
+
 local function startRound()
-    activeAnomaly = AnomalyCatalog[math.random(1, #AnomalyCatalog)]
+    activeAnomalies = {}
+    local selectedRooms = {}
+    while #activeAnomalies < GameConfig.AnomaliesPerRound do
+        local eligible = {}
+        for _, anomaly in ipairs(AnomalyCatalog) do
+            if not selectedRooms[anomaly.RoomId] then
+                table.insert(eligible, anomaly)
+            end
+        end
+        if #eligible == 0 then
+            error("Anomaly catalog does not contain enough distinct rooms for this round.")
+        end
+        local selected = eligible[math.random(1, #eligible)]
+        selectedRooms[selected.RoomId] = true
+        table.insert(activeAnomalies, selected)
+    end
+
     teamScore = 0
     mistakes = 0
     lastReportAt = {}
+    roundSucceeded = false
     phase = "Active"
     roundEndsAt = workspace:GetServerTimeNow() + GameConfig.RoundDurationSeconds
-    FacilityBuilder.ApplyAnomaly(activeAnomaly.Id)
+    applyActiveAnomalies()
     broadcastState()
 end
 
@@ -113,10 +150,24 @@ local function handleReport(player, payload)
     end
     lastReportAt[player.UserId] = now
 
-    if payload.roomId == activeAnomaly.RoomId and payload.categoryId == activeAnomaly.Category then
+    local matchedIndex = nil
+    for index, anomaly in ipairs(activeAnomalies) do
+        if payload.roomId == anomaly.RoomId and payload.categoryId == anomaly.Category then
+            matchedIndex = index
+            break
+        end
+    end
+
+    if matchedIndex then
+        table.remove(activeAnomalies, matchedIndex)
         teamScore += 1
-        finishRound(true)
-        return { success = true, reason = "CorrectReport" }
+        if #activeAnomalies == 0 then
+            finishRound(true)
+        else
+            applyActiveAnomalies()
+            broadcastState()
+        end
+        return { success = true, reason = "CorrectReport", remaining = #activeAnomalies }
     end
 
     mistakes += 1
@@ -170,8 +221,8 @@ function RoundService.Init()
             end
             task.wait(GameConfig.DebriefSeconds)
             phase = "Intermission"
-            activeAnomaly = nil
-            FacilityBuilder.ApplyAnomaly("")
+            activeAnomalies = {}
+            FacilityBuilder.ApplyAnomalies({})
             broadcastState()
             task.wait(GameConfig.IntermissionSeconds)
         end

@@ -196,7 +196,7 @@ submitButton.Activated:Connect(function()
     if not ok then
         feedbackLabel.Text = "Report failed to send. Try again."
     elseif result.success then
-        feedbackLabel.Text = "Correct report! The shift is secured."
+        feedbackLabel.Text = result.remaining == 0 and "Shift secured!" or "Correct report! Keep inspecting."
     elseif result.reason == "IncorrectReport" then
         feedbackLabel.Text = "Not quite. Re-check the facility."
     elseif result.reason == "RateLimited" then

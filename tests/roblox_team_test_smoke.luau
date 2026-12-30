@@ -42,6 +42,12 @@ local badge = entrance:FindFirstChild("VisitorBadgeBoard")
 local badgeGui = badge:FindFirstChildWhichIsA("SurfaceGui")
 local badgeDisplay = badgeGui:FindFirstChild("Display")
 local entryLight = entrance:FindFirstChild("EntryStatusLight")
+
+FacilityBuilder.ApplyAnomalies({ "clock_wrong_time", "chair_missing" })
+assert(clockDisplay.Text == "SHIFT TIME  09:47" and chair.Transparency == 1, "Multiple simultaneous anomalies did not apply")
+reset()
+assert(clockDisplay.Text == "SHIFT TIME  02:15" and chair.Transparency == 0, "Multiple anomalies did not reset")
+
 assert(clock and monitor and ceilingLight and chair and drawer and badge and entryLight, "One or more anomaly props are missing")
 
 FacilityBuilder.ApplyAnomaly("clock_wrong_time")
