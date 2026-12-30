@@ -261,5 +261,14 @@ class ProjectScaffoldTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, expected):
                     agent.extract_patch_paths(patch_text)
 
+
+    def test_cloudflare_agent_context_includes_complete_runtime_sources(self):
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_full_context")
+        supplied = agent.context()
+        facility = (ROOT / "game/src/server/Services/FacilityBuilder.lua").read_text(encoding="utf-8")
+        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn(facility, supplied)
+        self.assertIn(client, supplied)
+
 if __name__ == "__main__":
     unittest.main()
