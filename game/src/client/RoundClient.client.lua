@@ -198,7 +198,7 @@ submitButton.Activated:Connect(function()
     elseif result.reason == "IncorrectReport" then
         feedbackLabel.Text = "Not quite. Re-check the facility."
     elseif result.reason == "RateLimited" then
-        feedbackLabel.Text = "Wait a moment before reporting again."
+        feedbackLabel.Text = "Too fast! Wait a moment before reporting again."
     else
         feedbackLabel.Text = "Report not accepted: " .. tostring(result.reason)
     end
