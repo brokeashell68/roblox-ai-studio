@@ -187,7 +187,9 @@ def apply(patch):
     status=git("diff","--name-status").stdout.splitlines()
     changed=[x.split("\t",1)[1] for x in status if "\t" in x]
     if any(not x.startswith("M\t") for x in status) or sorted(changed)!=allowed:
-      git("reset","--hard","HEAD"); raise RuntimeError("Patch escaped allowed file scope.")
+      detail=f"allowed={allowed!r}; changed={changed!r}; status={status!r}"
+      git("reset","--hard","HEAD")
+      raise RuntimeError("Patch escaped allowed file scope: "+detail)
     total=0
     for line in git("diff","--numstat").stdout.splitlines():
       c=line.split("\t")
