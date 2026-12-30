@@ -49,7 +49,7 @@ class ExpeditionProjectTests(unittest.TestCase):
 
     def test_objective_and_extraction_are_server_owned(self):
         source = (ROOT / "game/src/server/Services/ExpeditionService.lua").read_text(encoding="utf-8")
-        for required in ("ChooseContract", "SetReady", "RestoreRelayPrompt", "ExtractionPrompt", "objectiveComplete", "Returning"):
+        for required in ("ChooseContract", "SetReady", "relayPrompt", "extractionPrompt", "objectiveComplete", "Returning"):
             self.assertIn(required, source)
 
     def test_transport_has_short_fade_and_arrival_sequence(self):
