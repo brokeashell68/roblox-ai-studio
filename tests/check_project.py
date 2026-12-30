@@ -331,5 +331,24 @@ class ProjectScaffoldTests(unittest.TestCase):
         source = (ROOT / "scripts/cloudflare_ai_agent.py").read_text(encoding="utf-8")
         self.assertIn('detail=f"allowed={allowed!r}; changed={changed!r}; status={status!r}"', source)
 
+
+    def test_cloudflare_agent_treats_effective_noop_patch_as_no_change(self):
+        from types import SimpleNamespace
+        agent = load_module(ROOT / "scripts/cloudflare_ai_agent.py", "cloudflare_agent_noop_patch")
+        responses = [
+            SimpleNamespace(returncode=0, stderr=""),
+            SimpleNamespace(returncode=0, stderr=""),
+            SimpleNamespace(stdout=""),
+        ]
+        patch_text = (
+            "--- a/game/src/client/RoundClient.client.lua\n"
+            "+++ b/game/src/client/RoundClient.client.lua\n"
+            "@@ -1 +1 @@\n"
+            "-old\n"
+            "+new\n"
+        )
+        with patch.object(agent, "git", side_effect=responses):
+            self.assertEqual(agent.apply(patch_text), [])
+
 if __name__ == "__main__":
     unittest.main()
