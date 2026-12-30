@@ -175,7 +175,7 @@ jobs:
           import sys
 
           pr = json.loads(sys.argv[1])
-          if pr.get("state") != "CLOSED" or not pr.get("mergedAt") or not pr.get("mergeCommit", {}).get("oid"):
+          if pr.get("state") != "MERGED" or not pr.get("mergedAt") or not pr.get("mergeCommit", {}).get("oid"):
               raise SystemExit("GitHub did not confirm a completed merge.")
           print("Verified merge commit:", pr["mergeCommit"]["oid"])
           PY
