@@ -278,7 +278,7 @@ class ProjectScaffoldTests(unittest.TestCase):
             ["game/src/client/RoundClient.client.lua"],
         ]) as apply_mock, patch.object(agent, "model", return_value={
             "summary": "Repair malformed patch",
-            "patch": "--- a/game/src/client/RoundClient.client.lua\\n+++ b/game/src/client/RoundClient.client.lua\\n@@ -1 +1 @@\\n-a\\n+b\\n",
+            "patch": "--- a/game/src/client/RoundClient.client.lua\n+++ b/game/src/client/RoundClient.client.lua\n@@ -1 +1 @@\n-a\n+b\n",
         }) as model_mock:
             summary, changed = agent.apply_with_repair("test-token", "original prompt", "initial", "bad diff")
         self.assertEqual(summary, "Repair malformed patch")
