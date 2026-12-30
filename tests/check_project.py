@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -67,6 +70,39 @@ class ProjectScaffoldTests(unittest.TestCase):
         smoke = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for expected in ("NightShiftFacility", "WallClock", "OfficeChair", "VisitorBadgeBoard", "NIGHT_SHIFT_TEAM_TEST_SMOKE_OK"):
             self.assertIn(expected, smoke)
+
+    def test_team_test_runner_skips_cleanly_when_unconfigured(self):
+        env = os.environ.copy()
+        for name in (
+            "ROBLOX_STAGING_OPEN_CLOUD_API_KEY",
+            "ROBLOX_STAGING_UNIVERSE_ID",
+            "ROBLOX_STAGING_PLACE_ID",
+        ):
+            env.pop(name, None)
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/roblox_team_test.py")],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("skipped", result.stdout.lower())
+
+    def test_team_test_runner_rejects_partial_configuration(self):
+        env = os.environ.copy()
+        env.pop("ROBLOX_STAGING_OPEN_CLOUD_API_KEY", None)
+        env["ROBLOX_STAGING_UNIVERSE_ID"] = "123"
+        env["ROBLOX_STAGING_PLACE_ID"] = "456"
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/roblox_team_test.py")],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ROBLOX_STAGING_OPEN_CLOUD_API_KEY", result.stderr)
 
 
 if __name__ == "__main__":
