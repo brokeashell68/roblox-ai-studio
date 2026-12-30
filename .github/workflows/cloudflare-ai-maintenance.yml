@@ -102,11 +102,34 @@ jobs:
           esac
           echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for pull-request checks
+      - name: Dispatch independent validation run
+        id: validation
         if: steps.agent.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr checks "${{ steps.pr.outputs.number }}" --watch --interval 10
+          EXPECTED_BRANCH: cloudflare-ai/proposal-${{ github.run_id }}
+        run: |
+          EXPECTED_HEAD="$(git rev-parse HEAD)"
+          gh workflow run validate.yml --ref "$EXPECTED_BRANCH"
+          RUN_ID=""
+          for attempt in $(seq 1 30); do
+            RUN_ID="$(gh run list --workflow validate.yml --branch "$EXPECTED_BRANCH" --event workflow_dispatch --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \\"$EXPECTED_HEAD\\") | .databaseId" | head -n 1)"
+            if [ -n "$RUN_ID" ]; then
+              break
+            fi
+            sleep 2
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::The explicit validation workflow did not start."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for independent validation
+        if: steps.agent.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run watch "${{ steps.validation.outputs.run_id }}" --exit-status
 
       - name: Verify exact proposal and merge
         if: steps.agent.outputs.changed == 'true'
