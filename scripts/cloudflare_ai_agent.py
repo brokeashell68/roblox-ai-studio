@@ -185,6 +185,9 @@ def apply(patch):
       detail=" ".join(apply_result.stderr.split())[:700]
       raise RuntimeError("Patch application failed: "+(detail or "git apply rejected the diff"))
     status=git("diff","--name-status").stdout.splitlines()
+    if not status:
+      print("Patch made no effective file changes; treating it as a no-op.")
+      return []
     changed=[x.split("\t",1)[1] for x in status if "\t" in x]
     if any(not x.startswith("M\t") for x in status) or sorted(changed)!=allowed:
       detail=f"allowed={allowed!r}; changed={changed!r}; status={status!r}"
