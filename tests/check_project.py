@@ -101,6 +101,12 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn("submitButton.Active = canSubmit", client)
         self.assertIn("submitButton.AutoButtonColor = canSubmit", client)
 
+    def test_client_shows_remaining_mistake_budget(self):
+        client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn("local mistakesLeft = math.max(0,", client)
+        self.assertIn("Not quite. %d mistakes left.", client)
+        self.assertIn("No mistakes left. Shift ended.", client)
+
     def test_client_displays_anomaly_progress_target(self):
         client = (ROOT / "game/src/client/RoundClient.client.lua").read_text(encoding="utf-8")
         server = (ROOT / "game/src/server/Services/RoundService.lua").read_text(encoding="utf-8")
