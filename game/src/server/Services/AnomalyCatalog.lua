@@ -1,23 +1,22 @@
--- Data-driven anomaly definitions for the first playable slice.
--- Clients receive only the public description; the server keeps the answer authoritative.
+-- Server-only anomaly definitions. Never replicate this catalog to clients.
 local AnomalyCatalog = {
     {
         Id = "clock_wrong_time",
         RoomId = "control_room",
         Category = "ObjectState",
-        PublicHint = "Something in the control room is not as it should be.",
+        PublicHint = "The control room clock does not match the shift log.",
     },
     {
         Id = "chair_missing",
         RoomId = "security_office",
         Category = "VisualChange",
-        PublicHint = "Check whether the room matches its normal layout.",
+        PublicHint = "The security office layout looks different from the standard setup.",
     },
     {
         Id = "visitor_wrong_badge",
         RoomId = "entrance",
         Category = "SuspiciousVisitor",
-        PublicHint = "A visitor may not belong here.",
+        PublicHint = "A visitor at the entrance has a suspicious access status.",
     },
 }
 
