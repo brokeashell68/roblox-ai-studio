@@ -189,7 +189,9 @@ submitButton.Activated:Connect(function()
             categoryId = selectedCategory,
         })
     end)
-    submitButton.Active = true
+    local canSubmit = latestState ~= nil and latestState.phase == "Active"
+    submitButton.Active = canSubmit
+    submitButton.AutoButtonColor = canSubmit
 
     if not ok then
         feedbackLabel.Text = "Report failed to send. Try again."
