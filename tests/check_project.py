@@ -1,13 +1,23 @@
+import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class ProjectScaffoldTests(unittest.TestCase):
@@ -97,10 +107,52 @@ class ProjectScaffoldTests(unittest.TestCase):
         self.assertIn("/operations/", publisher)
         self.assertIn("place_version=", publisher)
 
+    def test_staging_publisher_builds_valid_multipart_place_request(self):
+        publisher = load_module(ROOT / "scripts/publish_roblox_staging.py", "staging_publisher")
+        with tempfile.NamedTemporaryFile() as place_file:
+            place_file.write(b"<roblox/>")
+            place_file.flush()
+            body, content_type = publisher.multipart_place("12345", Path(place_file.name))
+        self.assertTrue(content_type.startswith("multipart/form-data; boundary="))
+        self.assertIn(b'"assetId": 12345', body)
+        self.assertIn(b'"published": true', body)
+        self.assertIn(b'filename="RobloxAIStudio.rbxlx"', body)
+        self.assertIn(b"<roblox/>", body)
+
     def test_team_test_runner_can_target_exact_published_version(self):
         runner = (ROOT / "scripts/roblox_team_test.py").read_text(encoding="utf-8")
         self.assertIn('versions/{place_version}/game-servers', runner)
         self.assertIn('ROBLOX_STAGING_PLACE_VERSION', runner)
+
+    def test_team_test_runner_uses_exact_version_and_cleans_up_server(self):
+        runner = load_module(ROOT / "scripts/roblox_team_test.py", "team_test_runner")
+        calls = []
+
+        def fake_request(method, path, api_key, payload=None, retry_registration=False):
+            calls.append((method, path))
+            if method == "POST" and path.endswith("/versions/17/game-servers"):
+                return {"path": "universes/1/places/2/versions/17/game-servers/job-abc"}
+            if method == "POST" and path.endswith("/game-servers/job-abc/tasks"):
+                return {"path": "universes/1/places/2/game-servers/job-abc/tasks/task-xyz"}
+            if method == "GET" and path.endswith("/tasks/task-xyz"):
+                return {"state": "COMPLETE", "output": {"results": ["ok"]}}
+            if method == "GET" and path.endswith("/tasks/task-xyz/logs"):
+                return {"gameServerLogs": [{"message": "NIGHT_SHIFT_TEAM_TEST_SMOKE_OK", "severity": 0}]}
+            if method == "DELETE" and path.endswith("/versions/17/game-servers/job-abc"):
+                return {}
+            raise AssertionError(f"Unexpected API call: {method} {path}")
+
+        with patch.dict(os.environ, {
+            "ROBLOX_STAGING_OPEN_CLOUD_API_KEY": "test-key",
+            "ROBLOX_STAGING_UNIVERSE_ID": "1",
+            "ROBLOX_STAGING_PLACE_ID": "2",
+            "ROBLOX_STAGING_PLACE_VERSION": "17",
+        }), patch.object(runner, "request", side_effect=fake_request), patch.object(runner.time, "sleep"):
+            self.assertEqual(runner.main(), 0)
+
+        self.assertEqual(calls[0], ("POST", "/universes/1/places/2/versions/17/game-servers"))
+        self.assertIn(("POST", "/universes/1/places/2/game-servers/job-abc/tasks"), calls)
+        self.assertEqual(calls[-1], ("DELETE", "/universes/1/places/2/versions/17/game-servers/job-abc"))
 
     def test_team_test_runner_rejects_partial_configuration(self):
         env = os.environ.copy()
