@@ -17,10 +17,11 @@ A zero-cost setup cannot guarantee unlimited frontier-model inference or a perma
 5. **Luau compilation is part of CI.** The workflow pins the official Luau 0.751 release and compiles every source file before the Rojo build. Run #20 verified this step.
 6. **Private staging is cloud-published and server-tested.** After CI passes on `main`, the workflow can publish the exact `.rbxlx` artifact to a separate private staging experience using the Roblox Assets API, poll the publish operation, then start a version-pinned `TEAM_TEST` server through the experimental Game Server API. It runs Luau smoke checks and reads logs without Studio. It requires a staging-scoped `universe:publish` key and a separate `universe.place.luau-execution-session` read/write key. Use `TEAM_TEST`, never `TEAM_CREATE`, for CI checks. Production publishing remains separate and approval-gated.
 7. **Roblox Studio MCP and Headless Studio are local.** Studio MCP supports reading/editing scripts, inspecting the data model, executing Luau, playtesting, input simulation, console inspection, and screenshots. Headless Studio is an early-access local process for Windows/macOS, still requiring the owner's signed-in computer and a connected MCP client. It is not a cloud Studio instance that runs while the PC is off.
-8. **Ropilot is not selected.** Its current BYO-AI free plan provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription; the AI-included plan is $20/month. New users may receive one-time starter credits, but that is not a recurring $0 plan. It requires its desktop app and Roblox Studio, so it does not meet the PC-off requirement. [Official pricing](https://ropilot.ai/pricing).
-9. **Production Roblox Open Cloud publishing remains future work.** Private staging publishing is implemented but disabled until the user creates a separate private staging experience and configures two narrowly scoped keys. Production publishing must use a separate production-scoped key and an explicit approval gate.
-10. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
-11. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
+8. **An opt-in cloud AI maintenance agent is implemented.** The GitHub Actions workflow uses the $0 `recursive/flint-v1.1:free` model through OpenRouter. It runs weekly and after failed main CI, can modify only existing `game/src/` and `docs/` files (maximum 3 files / 240 lines), validates the result, and opens a PR. It cannot modify tests/workflows/secrets, merge, or publish. It is disabled until the owner adds an OpenRouter key and sets `AI_AGENT_ENABLED=true`. The provider does not train on OpenRouter-credential prompts but may retain them; the repo is public and no secrets are sent. See `docs/AI_AGENT_SETUP.md`.
+9. **Ropilot is not selected.** Its current BYO-AI free plan provides 500 Studio actions/month but requires a separate ChatGPT or Claude subscription; the AI-included plan is $20/month. New users may receive one-time starter credits, but that is not a recurring $0 plan. It requires its desktop app and Roblox Studio, so it does not meet the PC-off requirement. [Official pricing](https://ropilot.ai/pricing).
+10. **Production Roblox Open Cloud publishing remains future work.** Private staging publishing is implemented but disabled until the user creates a separate private staging experience and configures two narrowly scoped keys. Production publishing must use a separate production-scoped key and an explicit approval gate.
+11. **Production publishing stays approval-gated.** CI can build automatically. Uploading a production place, enabling monetization, and changing public experience settings require explicit owner approval.
+12. **Analytics-driven improvements come after a real release.** Use legitimate Roblox analytics and player feedback. AI can prepare proposed updates; it must not fabricate engagement or deploy unreviewed monetization changes.
 
 ## What can run in the cloud
 
@@ -50,6 +51,8 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - [x] Enable weekly Dependabot updates for GitHub Actions dependencies.
 - [x] Add a weekly scheduled CI health check (staging deployment is excluded from scheduled runs).
 - [x] Add a pull-request review checklist template.
+- [x] Add a disabled-by-default, free cloud AI maintenance agent that opens review PRs only.
+- [ ] Owner opts in to third-party model processing by adding the OpenRouter key and setting `AI_AGENT_ENABLED=true`.
 - [x] Correct Python test discovery.
 - [x] Pin Rojo and build an .rbxlx artifact.
 - [x] Upload the build artifact from GitHub Actions.
@@ -100,7 +103,7 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 
 ## Verified project status (2026-12-30)
 
-- Main branch includes the first-shift prototype, private staging publisher and version-pinned Team Test runner, staging setup guide, weekly Dependabot configuration, scheduled CI health check, and pull-request template.
+- Main branch includes the first-shift prototype, private staging publisher and version-pinned Team Test runner, staging setup guide, disabled-by-default AI maintenance workflow, AI setup guide, weekly Dependabot configuration, scheduled CI health check, and pull-request template.
 - Main branch Actions run #20 passed Python gameplay-contract checks, Luau 0.751 compilation, Rojo 7.8.1 installation, place build, and artifact upload.
 - The first-shift implementation from PR #2 has been merged into `main`.
 - It includes server facility generation, anomaly variants, a server-authoritative round loop, a client reporting HUD, expanded Python checks, and pinned Luau compilation in CI.
@@ -109,7 +112,8 @@ Roblox Studio MCP now includes playtest automation and virtual input support. Th
 - Actions run #40 passed Python syntax and contract tests, Luau compilation, Rojo build, and artifact upload for the private staging pipeline. The staging publish-and-test job was skipped because staging IDs and keys are not configured.
 - Dependabot created and passed PRs updating checkout, setup-python, and upload-artifact; all three were merged. The artifact download action was independently verified at v8.0.2.
 - A weekly CI health check is scheduled; it validates and builds only, and never publishes to staging.
-- No Roblox experience or API keys have been configured yet. No real Roblox server runtime test has run.
+- No Roblox experience or Roblox API keys have been configured yet. No real Roblox server runtime test has run.
+- The AI maintenance workflow is merged but disabled. No OpenRouter key is stored and no third-party model request has been made by CI.
 - Studio runtime and multiplayer behavior have not yet been verified.
 - No Roblox experience is connected to Open Cloud.
 - No automated publishing is configured.
