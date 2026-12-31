@@ -8,6 +8,7 @@ local Service = {}
 local world, phase, contractId, readyByUserId, objectiveComplete
 local stateEvent
 local boardOpened
+local boardOpenedByUserId
 
 local contracts = {
     [Config.ContractId] = {
@@ -21,6 +22,16 @@ local contracts = {
 local function humanoidFor(player)
     local character = player.Character
     return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+-- ProximityPrompt events must be checked on the server; client-side prompt
+-- visibility and activation distance are not security boundaries.
+local function nearPrompt(player, prompt)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    local target = prompt and prompt.Parent
+    if not root or not target or not target:IsA("BasePart") then return false end
+    return (root.Position - target.Position).Magnitude <= prompt.MaxActivationDistance + 2
 end
 
 local function seated(player)
@@ -124,8 +135,10 @@ end
 
 local function chooseContract(player, id)
     if phase ~= "Lobby" then return { success = false, reason = "ExpeditionAlreadyStarted" } end
+    if not boardOpenedByUserId[player.UserId] then return { success = false, reason = "OpenContractBoardFirst" } end
     if typeof(id) ~= "string" or not contracts[id] then return { success = false, reason = "UnknownContract" } end
     contractId = id
+    boardOpenedByUserId[player.UserId] = nil
     table.clear(readyByUserId)
     broadcast()
     return { success = true }
@@ -142,7 +155,7 @@ local function setReady(player, ready)
 end
 
 local function restoreRelay(player)
-    if phase ~= "Active" or objectiveComplete then return end
+    if phase ~= "Active" or objectiveComplete or not nearPrompt(player, world.expedition.relayPrompt) then return end
     objectiveComplete = true
     world.expedition.relayPrompt.Enabled = false
     world.expedition.relay.Color = Color3.fromRGB(66, 219, 220)
@@ -151,7 +164,7 @@ local function restoreRelay(player)
 end
 
 local function extractCrew(player)
-    if phase ~= "Active" or not objectiveComplete then return end
+    if phase ~= "Active" or not objectiveComplete or not nearPrompt(player, world.expedition.extractionPrompt) then return end
     phase = "Returning"
     broadcast()
     task.wait(1.1)
@@ -177,6 +190,7 @@ end
 function Service.Init(builtWorld)
     world, phase, contractId = builtWorld, "Lobby", Config.ContractId
     readyByUserId, objectiveComplete = {}, false
+    boardOpenedByUserId = {}
     local remotes = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
     remotes.Name, remotes.Parent = "Remotes", ReplicatedStorage
     stateEvent = remotes:FindFirstChild("ExpeditionState") or Instance.new("RemoteEvent")
@@ -201,7 +215,7 @@ function Service.Init(builtWorld)
         if seatPrompt then
             seatPrompt.Triggered:Connect(function(player)
                 local humanoid = humanoidFor(player)
-                if phase == "Lobby" and humanoid and not seat.Occupant then
+                if phase == "Lobby" and humanoid and not seat.Occupant and nearPrompt(player, seatPrompt) then
                     seat:Sit(humanoid)
                     readyByUserId[player.UserId] = nil
                     broadcast()
@@ -218,7 +232,10 @@ function Service.Init(builtWorld)
     end
 
     world.headquarters.boardPrompt.Triggered:Connect(function(player)
-        if phase == "Lobby" then boardOpened:FireClient(player) end
+        if phase == "Lobby" and nearPrompt(player, world.headquarters.boardPrompt) then
+            boardOpenedByUserId[player.UserId] = true
+            boardOpened:FireClient(player)
+        end
     end)
     world.expedition.relayPrompt.Triggered:Connect(restoreRelay)
     world.expedition.extractionPrompt.Triggered:Connect(extractCrew)
@@ -231,6 +248,7 @@ function Service.Init(builtWorld)
     end)
     Players.PlayerRemoving:Connect(function(player)
         readyByUserId[player.UserId] = nil
+        boardOpenedByUserId[player.UserId] = nil
         task.defer(broadcast)
     end)
     broadcast()
