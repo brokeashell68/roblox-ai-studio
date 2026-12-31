@@ -99,6 +99,7 @@ local function applyState(state)
         readyButton.Text = state.localReady and "READY — WAITING FOR CREW" or "I'M READY"
         readyButton.Active, readyButton.AutoButtonColor = not state.localReady, not state.localReady
     elseif state.phase == "Departing" then
+        boardOpen = false
         objectiveLabel.Text = "All crew ready. Departure sequence initiated."
         contractButton.Visible, readyButton.Visible = false, false
     elseif state.phase == "Arrival" then
