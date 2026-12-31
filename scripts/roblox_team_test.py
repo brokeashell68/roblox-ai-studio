@@ -151,7 +151,7 @@ def main():
         )
         entries = logs.get("gameServerLogs", [])
         messages = [entry.get("message", "") for entry in entries]
-        if not any("NIGHT_SHIFT_TEAM_TEST_SMOKE_OK" in message for message in messages):
+        if not any("EXPEDITION_TEAM_TEST_SMOKE_OK" in message for message in messages):
             raise RuntimeError(f"Smoke test success marker missing. Logs: {messages!r}")
         errors = [entry for entry in entries if entry.get("severity") == 3]
         if errors:

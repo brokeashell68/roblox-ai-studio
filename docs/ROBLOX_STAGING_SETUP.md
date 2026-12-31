@@ -10,7 +10,7 @@ After the normal Python, Luau, and Rojo checks pass on a push to `main`, the wor
 2. Polls the publish operation and captures the new place version.
 3. Starts a temporary `TEAM_TEST` server pinned to that exact version.
 4. Executes `tests/roblox_team_test_smoke.luau` on that server.
-5. Checks the facility, spawn, remotes, anomaly prop changes, and active round state.
+5. Checks the Expedition Recovery headquarters and Sunken Station, four crew seats, relay and extraction prompts, remotes, and expedition services.
 6. Reads task logs and fails on errors.
 7. Stops the temporary server.
 
@@ -18,29 +18,25 @@ This publishes new versions only inside the separate private staging experience.
 
 ## One-time Roblox setup
 
-1. In Roblox Studio, use **File → Publish to Roblox As...** and create a separate experience named **Expedition Recovery - Staging**. Do not use an existing public production experience.
-2. Keep the staging experience private. Do not enable public access or monetization.
-3. In Creator Dashboard, open **Creations → Experiences**, select the staging experience, and copy its Universe ID and Start Place ID.
-4. Open **Creator Dashboard → Credentials** and create two API keys under your user account (not a group account).
-5. Create a publishing key named `GitHub Actions - Private Staging Publish`. Restrict it to the staging universe and grant only the **Publish** operation (`universe:publish`). Do not grant unrelated permissions.
-6. Create a Team Test key named `GitHub Actions - Private Staging Test`. Restrict it to the same staging universe and grant only **Luau Execution Session** read and write permissions (`universe.place.luau-execution-session:read` and `:write`). Do not grant publishing, DataStore, or unrelated permissions.
-7. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
-8. Add these repository secrets:
+1. Keep the existing **Expedition Recovery - Staging** experience private. Do not enable public access or monetization.
+2. Its IDs are Universe ID `10797929596` and Start Place ID `104240856667291`; the matching GitHub Actions repository variables should already be saved. Do not create another experience or change its privacy.
+3. Open **Creator Dashboard → Credentials** and create two API keys under your user account (not a group account).
+4. Create a publishing key named `GitHub Actions - Private Staging Publish`. Restrict it to the staging universe and grant only the **Publish** operation (`universe:publish`). Do not grant unrelated permissions.
+5. Create a Team Test key named `GitHub Actions - Private Staging Test`. Restrict it to the same staging universe and grant only **Luau Execution Session** read and write permissions (`universe.place.luau-execution-session:read` and `:write`). Do not grant publishing, DataStore, or unrelated permissions.
+6. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+7. Add these repository secrets:
    - `ROBLOX_STAGING_PUBLISH_API_KEY` — the publishing key.
    - `ROBLOX_STAGING_OPEN_CLOUD_API_KEY` — the Team Test key.
 
    Paste each key directly into its GitHub secret field. Never paste either key into chat or commit it to the repository.
-9. Add these repository variables:
-   - `ROBLOX_STAGING_UNIVERSE_ID` — the staging Universe ID.
-   - `ROBLOX_STAGING_PLACE_ID` — the staging Start Place ID.
 
-The two keys are used only by the main-branch private staging job. Pull-request jobs do not receive either key. The publishing key can publish only to the private staging universe. The Team Test runner uses `TEAM_TEST`, whose task scripts do not receive forwarded Open Cloud scopes.
+The two keys are used only by the main-branch private staging job. Pull-request jobs do not receive either key. The publishing key can publish only to the private staging universe. The Team Test runner uses `TEAM_TEST`, whose task scripts do not receive forwarded Open Cloud scopes. The staging job stays disabled until you add the repository variable `ROBLOX_STAGING_ENABLED=true` after both secrets and both ID variables are saved.
 
 ## Version and privacy behavior
 
-Every successful main-branch build is published to the separate staging place, and the Team Test server is started against the exact returned place version. This is automatic only after you deliberately configure both staging ID variables and both scoped secrets. The staging experience must remain private. The publishing key is scoped to that staging universe and cannot publish to a separate production universe.
+Every successful main-branch build is published to the separate staging place, and the Team Test server is started against the exact returned place version. This is automatic only after you deliberately configure both staging ID variables, both scoped secrets, and the explicit opt-in repository variable `ROBLOX_STAGING_ENABLED=true`. The staging experience must remain private. The publishing key is scoped to that staging universe and cannot publish to a separate production universe.
 
-The automated build and Luau compiler checks run on every pull request and main push even when staging is not configured. The private staging publish-and-test job is skipped until both staging ID variables are present; if IDs are configured but a required secret is missing, the job fails rather than silently skipping.
+The automated build and Luau compiler checks run on every pull request and main push even when staging is not configured. The private staging publish-and-test job is skipped until `ROBLOX_STAGING_ENABLED=true`, both staging ID variables, and both scoped secrets are configured. Add the enable variable only after both API-key secrets have been saved.
 
 ## What this test does not prove
 
