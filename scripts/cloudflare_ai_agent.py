@@ -117,8 +117,8 @@ def extract_patch_paths(patch):
     name=allowed[0]
     path=Path(name)
     if path.is_absolute() or ".." in path.parts: raise RuntimeError("Path traversal.")
-    if not (name.startswith("game/src/") or name.startswith("docs/")):
-      raise RuntimeError("Forbidden path: "+name)
+    if not name.startswith("game/src/"):
+      raise RuntimeError("Only game source files may be modified: "+name)
     if not (ROOT/path).is_file():
       raise RuntimeError("Only existing files may change: "+name)
     return allowed
@@ -208,6 +208,8 @@ def apply_with_repair(token, prompt, summary, patch):
     except RuntimeError as exc:
       repairable_errors = (
         "Patch does not apply cleanly:",
+        "Malformed unified diff source path.",
+        "Malformed unified diff target path.",
         "Malformed unified diff hunk body.",
         "Unified diff contains no valid hunk header.",
         "Unified diff hunk is empty.",
