@@ -229,7 +229,7 @@ local function buildStation(root)
         ring.Shape = Enum.PartType.Cylinder
         ring.CanCollide = false
     end
-    local relay = part(relayFrame, "RelayCore", Vector3.new(3.1, 7, 3.1),
+    local relay = part(station, "RelayCore", Vector3.new(3.1, 7, 3.1),
         CFrame.new(o + Vector3.new(27, 5.5, -18)) * CFrame.Angles(0, 0, math.rad(90)), C.amber, Enum.Material.Neon)
     relay.Shape = Enum.PartType.Cylinder
     light(relay, C.amber, 2.4, 34)
