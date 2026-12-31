@@ -24,6 +24,14 @@ local function light(parent, color, brightness, range)
     l.Parent = parent
 end
 
+local function fixture(parent, name, position, size, color, brightness, range)
+    local housing = part(parent, name .. "Housing", size + Vector3.new(0.8, 0.35, 0.8),
+        CFrame.new(position + Vector3.new(0, -0.25, 0)), C.metal, Enum.Material.Metal)
+    local diffuser = part(parent, name, size, CFrame.new(position), color, Enum.Material.Neon)
+    light(diffuser, color, brightness, range)
+    return housing, diffuser
+end
+
 local function sign(parent, name, text, size, cf, color)
     local p = part(parent, name, size, cf, C.deep)
     local gui = Instance.new("SurfaceGui")
@@ -86,6 +94,19 @@ local function buildHQ(root)
     part(hub, "RightWall", Vector3.new(2, 24, 120), CFrame.new(75, 11, 0), C.wall)
     part(hub, "RoofBeamA", Vector3.new(150, 2, 3), CFrame.new(0, 22, -35), C.panel)
     part(hub, "RoofBeamB", Vector3.new(150, 2, 3), CFrame.new(0, 22, 35), C.panel)
+    -- Warm industrial ceiling fixtures make the operations hub readable without
+    -- losing its cool, deep-sea recovery-station atmosphere.
+    for _, x in ipairs({ -48, 0, 48 }) do
+        for _, z in ipairs({ -38, 0, 38 }) do
+            fixture(hub, "HQOverheadLamp", Vector3.new(x, 19.2, z),
+                Vector3.new(9, 0.25, 2.2), Color3.fromRGB(255, 220, 180), 2.2, 44)
+        end
+    end
+    for _, z in ipairs({ -28, 0, 28 }) do
+        local sconce = part(hub, "AmberWallSconce", Vector3.new(0.35, 2.4, 4),
+            CFrame.new(-73.6, 12, z), C.amber, Enum.Material.Neon)
+        light(sconce, C.amber, 1.1, 28)
+    end
     sign(hub, "HeadquartersSign", "RECOVERY OPERATIONS  /  HQ", Vector3.new(36, 8, 0.8), CFrame.new(0, 15, -58.7), C.cyan)
     local board = sign(hub, "ContractBoard", "EXPEDITION BOARD  /  SUNKEN STATION", Vector3.new(25, 12, 1), CFrame.new(-43, 8, -54), C.amber)
     local boardPrompt = prompt(board, "ContractBoardPrompt", "Review contract", "Expedition board", 12)
@@ -113,7 +134,16 @@ local function buildStation(root)
     part(station, "CeilingRib2", Vector3.new(120, 1, 2), CFrame.new(o + Vector3.new(0, 18, 25)), C.metal)
     for _, x in ipairs({ -42, -14, 14, 42 }) do
         local lamp = part(station, "CyanStripLight", Vector3.new(12, 0.3, 0.8), CFrame.new(o + Vector3.new(x, 17, 0)), C.cyan, Enum.Material.Neon)
-        light(lamp, C.cyan, 0.8, 24)
+        light(lamp, C.cyan, 1.5, 38)
+    end
+    -- Emergency bulkhead lamps add local pools of light along the flooded
+    -- station's side corridors, with amber used as a warning/accent colour.
+    for _, x in ipairs({ -58.6, 58.6 }) do
+        for _, z in ipairs({ -30, 0, 30 }) do
+            local emergency = part(station, "EmergencyBulkheadLamp", Vector3.new(0.3, 2.2, 4),
+                CFrame.new(o + Vector3.new(x, 11, z)), C.amber, Enum.Material.Neon)
+            light(emergency, C.amber, 1.4, 32)
+        end
     end
     sign(station, "StationSign", "SUNKEN STATION  /  SECTOR 04", Vector3.new(30, 6, 0.6), CFrame.new(o + Vector3.new(0, 14, -48.7)), C.amber)
     for _, x in ipairs({ -38, 38 }) do
@@ -141,9 +171,9 @@ function WorldBuilder.Build()
     if old then old:Destroy() end
     local root = Instance.new("Folder")
     root.Name, root.Parent = "ExpeditionWorld", workspace
-    Lighting.ClockTime, Lighting.Brightness = 18.3, 2
-    Lighting.Ambient = Color3.fromRGB(78, 94, 112)
-    Lighting.OutdoorAmbient = Color3.fromRGB(40, 54, 72)
+    Lighting.ClockTime, Lighting.Brightness = 18.3, 2.5
+    Lighting.Ambient = Color3.fromRGB(105, 119, 132)
+    Lighting.OutdoorAmbient = Color3.fromRGB(65, 78, 94)
     local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
     atmosphere.Density, atmosphere.Offset = 0.28, 0.12
     atmosphere.Color, atmosphere.Decay = Color3.fromRGB(159, 191, 205), Color3.fromRGB(30, 49, 68)

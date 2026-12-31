@@ -97,6 +97,13 @@ class ExpeditionProjectTests(unittest.TestCase):
         for required in ("Headquarters", "DeparturePod", "ArrivalPod", "SunkenStation", "RelayGeneratorBase", "ExtractionBeacon"):
             self.assertIn(required, source)
 
+    def test_world_has_practical_hq_and_station_lighting(self):
+        source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        for required in ("HQOverheadLamp", "AmberWallSconce", "EmergencyBulkheadLamp"):
+            self.assertIn(required, source)
+        self.assertIn("light(lamp, C.cyan, 1.5, 38)", source)
+        self.assertIn("Lighting.ClockTime, Lighting.Brightness = 18.3, 2.5", source)
+
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
