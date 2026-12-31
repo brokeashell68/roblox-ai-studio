@@ -102,7 +102,7 @@ class ExpeditionProjectTests(unittest.TestCase):
         for required in ("HQOverheadLamp", "AmberWallSconce", "EmergencyBulkheadLamp"):
             self.assertIn(required, source)
         self.assertIn("light(lamp, C.cyan, 1.5, 38)", source)
-        self.assertIn("Lighting.Brightness = 2.5", source)
+        self.assertIn("Lighting.ClockTime, Lighting.Brightness = 18.3, 2.5", source)
 
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
