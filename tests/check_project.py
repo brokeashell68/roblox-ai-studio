@@ -52,6 +52,11 @@ class ExpeditionProjectTests(unittest.TestCase):
         for required in ("ChooseContract", "SetReady", "relayPrompt", "extractionPrompt", "objectiveComplete", "Returning"):
             self.assertIn(required, source)
 
+    def test_contract_can_be_selected_before_boarding_the_pod(self):
+        source = (ROOT / "game/src/client/ExpeditionClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn("contractButton.Visible = boardOpen and not state.localReady", source)
+        self.assertNotIn("contractButton.Visible = boardOpen and state.localSeated", source)
+
     def test_proximity_interactions_are_server_validated(self):
         source = (ROOT / "game/src/server/Services/ExpeditionService.lua").read_text(encoding="utf-8")
         self.assertIn("local function nearPrompt(player, prompt)", source)
