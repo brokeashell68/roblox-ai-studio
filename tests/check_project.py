@@ -71,6 +71,13 @@ class ExpeditionProjectTests(unittest.TestCase):
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
             self.assertIn(required, source)
 
+    def test_operations_hud_scales_to_narrow_viewports(self):
+        source = (ROOT / "game/src/client/ExpeditionClient.client.lua").read_text(encoding="utf-8")
+        self.assertIn('Instance.new("UIScale")', source)
+        self.assertIn("camera.ViewportSize.X / 430", source)
+        self.assertIn("math.clamp", source)
+        self.assertIn('GetPropertyChangedSignal("ViewportSize")', source)
+
     def test_design_and_readme_describe_new_game(self):
         design = (ROOT / "docs/GAME_DESIGN.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
