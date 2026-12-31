@@ -81,6 +81,7 @@ fade.BackgroundTransparency, fade.Visible, fade.ZIndex = 1, false, 20
 fade.Parent = gui
 
 local latestState
+local boardOpen = false
 local function applyState(state)
     latestState = state
     phaseLabel.Text = string.upper(state.phase or "UNKNOWN")
