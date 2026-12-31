@@ -142,6 +142,14 @@ class ExpeditionProjectTests(unittest.TestCase):
         ):
             self.assertIn(required, source)
 
+    def test_headquarters_has_crew_prep_and_common_area(self):
+        source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        for required in (
+            "equipmentLocker", "CrewEquipmentLocker", "LockerDoor", "LockerStatus",
+            "TheatreMapDisplay", "CommonsFloorMat", "CommonsBenchSeat", "CommonsBenchBack",
+        ):
+            self.assertIn(required, source)
+
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
