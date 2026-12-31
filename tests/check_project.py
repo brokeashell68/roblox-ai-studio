@@ -68,6 +68,7 @@ class ExpeditionProjectTests(unittest.TestCase):
         source = (ROOT / "game/src/server/Services/ExpeditionService.lua").read_text(encoding="utf-8")
         self.assertIn("local function nearPrompt(player, prompt)", source)
         self.assertIn("prompt.MaxActivationDistance + 2", source)
+        self.assertIn("humanoid.Health <= 0", source)
         self.assertIn("nearPrompt(player, seatPrompt)", source)
         self.assertIn("nearPrompt(player, world.headquarters.boardPrompt)", source)
         self.assertIn("nearPrompt(player, world.expedition.relayPrompt)", source)
