@@ -103,6 +103,12 @@ class ExpeditionProjectTests(unittest.TestCase):
         self.assertIn("math.clamp", source)
         self.assertIn('GetPropertyChangedSignal("ViewportSize")', source)
 
+    def test_ai_maintenance_prompt_preserves_contract_flow(self):
+        source = (ROOT / "scripts/cloudflare_ai_agent.py").read_text(encoding="utf-8")
+        self.assertIn("selects the contract BEFORE boarding the pod", source)
+        self.assertIn("regardless of whether the player is seated", source)
+        self.assertIn("contractId == nil", source)
+
     def test_design_and_readme_describe_new_game(self):
         design = (ROOT / "docs/GAME_DESIGN.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
