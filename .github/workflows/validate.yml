@@ -75,7 +75,7 @@ jobs:
   roblox-staging-publish-and-test:
     name: Publish private staging and run Team Test
     needs: validate-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ROBLOX_STAGING_UNIVERSE_ID != '' && vars.ROBLOX_STAGING_PLACE_ID != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ROBLOX_STAGING_ENABLED == 'true' && vars.ROBLOX_STAGING_UNIVERSE_ID != '' && vars.ROBLOX_STAGING_PLACE_ID != ''
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
