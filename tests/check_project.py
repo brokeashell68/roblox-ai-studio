@@ -52,6 +52,17 @@ class ExpeditionProjectTests(unittest.TestCase):
         for required in ("ChooseContract", "SetReady", "relayPrompt", "extractionPrompt", "objectiveComplete", "Returning"):
             self.assertIn(required, source)
 
+    def test_proximity_interactions_are_server_validated(self):
+        source = (ROOT / "game/src/server/Services/ExpeditionService.lua").read_text(encoding="utf-8")
+        self.assertIn("local function nearPrompt(player, prompt)", source)
+        self.assertIn("prompt.MaxActivationDistance + 2", source)
+        self.assertIn("nearPrompt(player, seatPrompt)", source)
+        self.assertIn("nearPrompt(player, world.headquarters.boardPrompt)", source)
+        self.assertIn("nearPrompt(player, world.expedition.relayPrompt)", source)
+        self.assertIn("nearPrompt(player, world.expedition.extractionPrompt)", source)
+        self.assertIn("boardOpenedByUserId[player.UserId]", source)
+        self.assertIn("OpenContractBoardFirst", source)
+
     def test_transport_has_short_fade_and_arrival_sequence(self):
         config = (ROOT / "game/src/shared/GameConfig.lua").read_text(encoding="utf-8")
         service = (ROOT / "game/src/server/Services/ExpeditionService.lua").read_text(encoding="utf-8")
