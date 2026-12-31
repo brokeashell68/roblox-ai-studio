@@ -84,6 +84,24 @@ local function buildPod(parent, center, name, promptsEnabled)
     make("Console", Vector3.new(10, 1.2, 2), Vector3.new(0, 2.2, 4.8), C.deep)
     local status = make("PodStatusLight", Vector3.new(2, 0.25, 0.25), Vector3.new(0, 3.1, 4.7), C.cyan, Enum.Material.Neon)
     light(status, C.cyan, 1.3, 18)
+    -- External thruster bells and luminous service strips give the transport pod
+    -- a recognisable vehicle silhouette from the dock and during arrival.
+    for _, x in ipairs({ -5.8, 5.8 }) do
+        local nozzle = part(model, "RearThruster", Vector3.new(2.8, 2.8, 1.8),
+            CFrame.new(center + Vector3.new(x, 3.2, -7.9)) * CFrame.Angles(0, math.rad(90), 0),
+            C.deep, Enum.Material.Metal)
+        nozzle.Shape = Enum.PartType.Cylinder
+        local exhaust = part(model, "ThrusterGlow", Vector3.new(0.35, 1.7, 1.7),
+            CFrame.new(center + Vector3.new(x, 3.2, -8.85)) * CFrame.Angles(0, math.rad(90), 0),
+            C.cyan, Enum.Material.Neon)
+        exhaust.Shape = Enum.PartType.Cylinder
+        light(exhaust, C.cyan, 0.8, 16)
+    end
+    for _, x in ipairs({ -9.55, 9.55 }) do
+        make("HullServiceStrip", Vector3.new(0.12, 0.35, 10), Vector3.new(x, 5.2, 0),
+            C.cyan, Enum.Material.Neon)
+    end
+    make("LowerKeel", Vector3.new(8, 0.8, 10), Vector3.new(0, -0.9, -0.5), C.panel, Enum.Material.DiamondPlate)
     local seats = {}
     for i, x in ipairs({ -5.5, -1.8, 1.8, 5.5 }) do
         local seat = Instance.new("Seat")
@@ -194,9 +212,27 @@ local function buildStation(root)
         water.CanCollide = false
     end
     local pod, arrivalSeats, arrivalDoor = buildPod(station, o + Vector3.new(-35, 2, 25), "ArrivalPod", false)
-    part(station, "RelayGeneratorBase", Vector3.new(12, 2, 10), CFrame.new(o + Vector3.new(27, 0, -18)), C.metal, Enum.Material.DiamondPlate)
-    local relay = part(station, "RelayCore", Vector3.new(5, 8, 5), CFrame.new(o + Vector3.new(27, 5, -18)), C.amber, Enum.Material.Neon)
-    light(relay, C.amber, 2, 30)
+    part(station, "RelayGeneratorBase", Vector3.new(14, 2, 12), CFrame.new(o + Vector3.new(27, 0, -18)), C.metal, Enum.Material.DiamondPlate)
+    part(station, "RelayPlinth", Vector3.new(9, 1, 9), CFrame.new(o + Vector3.new(27, 1.4, -18)), C.panel, Enum.Material.Metal)
+    local relayFrame = Instance.new("Model")
+    relayFrame.Name, relayFrame.Parent = "RelayAssembly", station
+    for _, x in ipairs({ -3.2, 3.2 }) do
+        for _, z in ipairs({ -3.2, 3.2 }) do
+            part(relayFrame, "RelaySupport", Vector3.new(0.65, 8.5, 0.65),
+                CFrame.new(o + Vector3.new(27 + x, 5.5, -18 + z)), C.metal, Enum.Material.Metal)
+        end
+    end
+    for _, y in ipairs({ 3.2, 7.8 }) do
+        local ring = part(relayFrame, "ContainmentRing", Vector3.new(0.55, 7.8, 7.8),
+            CFrame.new(o + Vector3.new(27, y, -18)) * CFrame.Angles(0, 0, math.rad(90)),
+            C.cyan, Enum.Material.Neon, 0.12)
+        ring.Shape = Enum.PartType.Cylinder
+        ring.CanCollide = false
+    end
+    local relay = part(relayFrame, "RelayCore", Vector3.new(3.1, 7, 3.1),
+        CFrame.new(o + Vector3.new(27, 5.5, -18)), C.amber, Enum.Material.Neon)
+    relay.Shape = Enum.PartType.Cylinder
+    light(relay, C.amber, 2.4, 34)
     local relayPrompt = prompt(relay, "RestoreRelayPrompt", "Restore power", "Station relay", 12)
     local beacon = part(station, "ExtractionBeacon", Vector3.new(8, 7, 8), CFrame.new(o + Vector3.new(0, 3, 39)), C.cyan, Enum.Material.Neon, 0.2)
     light(beacon, C.cyan, 1.8, 32)
