@@ -30,13 +30,13 @@ This publishes new versions only inside the separate private staging experience.
 
    Paste each key directly into its GitHub secret field. Never paste either key into chat or commit it to the repository.
 
-The two keys are used only by the main-branch private staging job. Pull-request jobs do not receive either key. The publishing key can publish only to the private staging universe. The Team Test runner uses `TEAM_TEST`, whose task scripts do not receive forwarded Open Cloud scopes.
+The two keys are used only by the main-branch private staging job. Pull-request jobs do not receive either key. The publishing key can publish only to the private staging universe. The Team Test runner uses `TEAM_TEST`, whose task scripts do not receive forwarded Open Cloud scopes. The staging job stays disabled until you add the repository variable `ROBLOX_STAGING_ENABLED=true` after both secrets and both ID variables are saved.
 
 ## Version and privacy behavior
 
-Every successful main-branch build is published to the separate staging place, and the Team Test server is started against the exact returned place version. This is automatic only after you deliberately configure both staging ID variables and both scoped secrets. The staging experience must remain private. The publishing key is scoped to that staging universe and cannot publish to a separate production universe.
+Every successful main-branch build is published to the separate staging place, and the Team Test server is started against the exact returned place version. This is automatic only after you deliberately configure both staging ID variables, both scoped secrets, and the explicit opt-in repository variable `ROBLOX_STAGING_ENABLED=true`. The staging experience must remain private. The publishing key is scoped to that staging universe and cannot publish to a separate production universe.
 
-The automated build and Luau compiler checks run on every pull request and main push even when staging is not configured. The private staging publish-and-test job is skipped until both staging ID variables are present; if IDs are configured but a required secret is missing, the job fails rather than silently skipping.
+The automated build and Luau compiler checks run on every pull request and main push even when staging is not configured. The private staging publish-and-test job is skipped until `ROBLOX_STAGING_ENABLED=true`, both staging ID variables, and both scoped secrets are configured. Add the enable variable only after both API-key secrets have been saved.
 
 ## What this test does not prove
 
