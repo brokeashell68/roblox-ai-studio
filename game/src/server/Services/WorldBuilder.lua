@@ -304,8 +304,40 @@ local function buildStation(root)
     relay.Shape = Enum.PartType.Cylinder
     light(relay, C.amber, 2.4, 34)
     local relayPrompt = prompt(relay, "RestoreRelayPrompt", "Restore power", "Station relay", 12)
-    local beacon = part(station, "ExtractionBeacon", Vector3.new(8, 7, 8), CFrame.new(o + Vector3.new(0, 3, 39)), C.cyan, Enum.Material.Neon, 0.2)
-    light(beacon, C.cyan, 1.8, 32)
+    -- A dedicated extraction landing zone gives the final objective a clear,
+    -- readable silhouette and a strong destination from across the station.
+    local pad = part(station, "ExtractionPad", Vector3.new(24, 0.6, 24),
+        CFrame.new(o + Vector3.new(0, 0.2, 39)), C.panel, Enum.Material.DiamondPlate)
+    pad.CanCollide = false
+    for _, x in ipairs({ -10, 10 }) do
+        for _, z in ipairs({ -10, 10 }) do
+            local pylon = part(station, "ExtractionPylon", Vector3.new(1.8, 4.5, 1.8),
+                CFrame.new(o + Vector3.new(x, 2.5, 39 + z)), C.metal, Enum.Material.Metal)
+            local lamp = part(station, "ExtractionPylonLamp", Vector3.new(1.25, 0.25, 1.25),
+                CFrame.new(o + Vector3.new(x, 4.9, 39 + z)), C.cyan, Enum.Material.Neon)
+            light(lamp, C.cyan, 0.8, 18)
+        end
+    end
+    for _, z in ipairs({ 28.5, 49.5 }) do
+        floorMark(station, "ExtractionPadMark", CFrame.new(o + Vector3.new(0, 0.56, z)),
+            Vector3.new(18, 0.05, 0.28), C.amber)
+    end
+    for _, x in ipairs({ -10.5, 10.5 }) do
+        floorMark(station, "ExtractionPadMark", CFrame.new(o + Vector3.new(x, 0.56, 39)),
+            Vector3.new(0.28, 0.05, 18), C.amber)
+    end
+    for _, y in ipairs({ 2.4, 5.8 }) do
+        local ring = part(station, "ExtractionContainmentRing", Vector3.new(0.35, 8.5, 8.5),
+            CFrame.new(o + Vector3.new(0, y, 39)) * CFrame.Angles(0, 0, math.rad(90)),
+            C.cyan, Enum.Material.Neon, 0.12)
+        ring.Shape = Enum.PartType.Cylinder
+        ring.CanCollide = false
+    end
+    local beacon = part(station, "ExtractionBeacon", Vector3.new(3.2, 7, 3.2),
+        CFrame.new(o + Vector3.new(0, 4.1, 39)) * CFrame.Angles(0, 0, math.rad(90)),
+        C.cyan, Enum.Material.Neon, 0.12)
+    beacon.Shape = Enum.PartType.Cylinder
+    light(beacon, C.cyan, 2.2, 38)
     local extractionPrompt = prompt(beacon, "ExtractionPrompt", "Extract crew", "Return to headquarters", 12)
     extractionPrompt.Enabled = false
     return {
