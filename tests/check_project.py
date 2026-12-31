@@ -115,6 +115,16 @@ class ExpeditionProjectTests(unittest.TestCase):
         self.assertIn("local function wallConsole", source)
         self.assertIn("local function floorMark", source)
 
+    def test_transport_and_relay_have_distinctive_hero_prop_details(self):
+        source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        for required in (
+            "RearThruster", "ThrusterGlow", "HullServiceStrip", "LowerKeel",
+            "RelayAssembly", "RelaySupport", "ContainmentRing", "RelayCore",
+        ):
+            self.assertIn(required, source)
+        self.assertIn("CFrame.Angles(0, 0, math.rad(90))", source)
+        self.assertIn('relay.Shape = Enum.PartType.Cylinder', source)
+
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
