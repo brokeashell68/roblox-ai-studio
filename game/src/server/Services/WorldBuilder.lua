@@ -293,11 +293,14 @@ local function buildStation(root)
         end
     end
     for _, y in ipairs({ 3.2, 7.8 }) do
-        local ring = part(relayFrame, "ContainmentRing", Vector3.new(0.55, 7.8, 7.8),
-            CFrame.new(o + Vector3.new(27, y, -18)) * CFrame.Angles(0, 0, math.rad(90)),
-            C.cyan, Enum.Material.Neon, 0.12)
-        ring.Shape = Enum.PartType.Cylinder
-        ring.CanCollide = false
+        part(relayFrame, "ContainmentRail", Vector3.new(8.5, 0.35, 0.35),
+            CFrame.new(o + Vector3.new(27, y, -22.25)), C.cyan, Enum.Material.Neon)
+        part(relayFrame, "ContainmentRail", Vector3.new(8.5, 0.35, 0.35),
+            CFrame.new(o + Vector3.new(27, y, -13.75)), C.cyan, Enum.Material.Neon)
+        part(relayFrame, "ContainmentRail", Vector3.new(0.35, 0.35, 8.5),
+            CFrame.new(o + Vector3.new(22.75, y, -18)), C.cyan, Enum.Material.Neon)
+        part(relayFrame, "ContainmentRail", Vector3.new(0.35, 0.35, 8.5),
+            CFrame.new(o + Vector3.new(31.25, y, -18)), C.cyan, Enum.Material.Neon)
     end
     local relay = part(station, "RelayCore", Vector3.new(3.1, 7, 3.1),
         CFrame.new(o + Vector3.new(27, 5.5, -18)) * CFrame.Angles(0, 0, math.rad(90)), C.amber, Enum.Material.Neon)
@@ -327,11 +330,14 @@ local function buildStation(root)
             Vector3.new(0.28, 0.05, 18), C.amber)
     end
     for _, y in ipairs({ 2.4, 5.8 }) do
-        local ring = part(station, "ExtractionContainmentRing", Vector3.new(0.35, 8.5, 8.5),
-            CFrame.new(o + Vector3.new(0, y, 39)) * CFrame.Angles(0, 0, math.rad(90)),
-            C.cyan, Enum.Material.Neon, 0.12)
-        ring.Shape = Enum.PartType.Cylinder
-        ring.CanCollide = false
+        part(station, "ExtractionContainmentRail", Vector3.new(9, 0.35, 0.35),
+            CFrame.new(o + Vector3.new(0, y, 34.5)), C.cyan, Enum.Material.Neon)
+        part(station, "ExtractionContainmentRail", Vector3.new(9, 0.35, 0.35),
+            CFrame.new(o + Vector3.new(0, y, 43.5)), C.cyan, Enum.Material.Neon)
+        part(station, "ExtractionContainmentRail", Vector3.new(0.35, 0.35, 9),
+            CFrame.new(o + Vector3.new(-4.5, y, 39)), C.cyan, Enum.Material.Neon)
+        part(station, "ExtractionContainmentRail", Vector3.new(0.35, 0.35, 9),
+            CFrame.new(o + Vector3.new(4.5, y, 39)), C.cyan, Enum.Material.Neon)
     end
     local beacon = part(station, "ExtractionBeacon", Vector3.new(3.2, 7, 3.2),
         CFrame.new(o + Vector3.new(0, 4.1, 39)) * CFrame.Angles(0, 0, math.rad(90)),
