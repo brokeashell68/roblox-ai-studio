@@ -125,6 +125,14 @@ class ExpeditionProjectTests(unittest.TestCase):
         self.assertIn("CFrame.Angles(0, 0, math.rad(90))", source)
         self.assertIn('relay.Shape = Enum.PartType.Cylinder', source)
 
+    def test_relay_core_and_prompt_remain_direct_station_children(self):
+        world = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        smoke = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
+        self.assertIn('local relay = part(station, "RelayCore"', world)
+        self.assertIn('local relayPrompt = prompt(relay, "RestoreRelayPrompt"', world)
+        self.assertIn('station:FindFirstChild("RelayCore")', smoke)
+        self.assertIn('relay:FindFirstChild("RestoreRelayPrompt")', smoke)
+
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
