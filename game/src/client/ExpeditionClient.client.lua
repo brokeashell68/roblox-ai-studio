@@ -19,6 +19,27 @@ panel.Name, panel.AnchorPoint = "OperationsPanel", Vector2.new(0, 0.5)
 panel.Position, panel.Size = UDim2.fromScale(0.025, 0.53), UDim2.fromOffset(350, 245)
 panel.BackgroundColor3, panel.BackgroundTransparency, panel.BorderSizePixel = Color3.fromRGB(12, 22, 34), 0.08, 0
 panel.Parent = gui
+
+-- Keep the fixed-layout operations panel inside narrow mobile viewports.
+local uiScale = Instance.new("UIScale")
+uiScale.Parent = panel
+local function updateUiScale()
+    local camera = workspace.CurrentCamera
+    if camera then
+        uiScale.Scale = math.clamp(camera.ViewportSize.X / 430, 0.72, 1)
+    end
+end
+updateUiScale()
+local function watchCamera(camera)
+    if camera then
+        camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateUiScale)
+    end
+end
+watchCamera(workspace.CurrentCamera)
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    watchCamera(workspace.CurrentCamera)
+    updateUiScale()
+end)
 local corner = Instance.new("UICorner")
 corner.CornerRadius, corner.Parent = UDim.new(0, 14), panel
 local stroke = Instance.new("UIStroke")
