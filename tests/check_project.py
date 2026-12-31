@@ -104,6 +104,17 @@ class ExpeditionProjectTests(unittest.TestCase):
         self.assertIn("light(lamp, C.cyan, 1.5, 38)", source)
         self.assertIn("Lighting.ClockTime, Lighting.Brightness = 18.3, 2.5", source)
 
+    def test_world_has_architectural_detail_and_navigation_markings(self):
+        source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        for required in (
+            "CeilingShell", "StructuralColumn", "OperationsConsole", "DispatchConsole",
+            "DockLaneMark", "BulkheadRib", "RelayStatusConsole", "FloodControlConsole",
+            "CorridorGuideMark", "HazardBoundaryMark",
+        ):
+            self.assertIn(required, source)
+        self.assertIn("local function wallConsole", source)
+        self.assertIn("local function floorMark", source)
+
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
