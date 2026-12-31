@@ -54,6 +54,20 @@ local function supplyCrate(parent, name, center, accent)
     return model
 end
 
+local function equipmentLocker(parent, name, center, accent)
+    local model = Instance.new("Model")
+    model.Name, model.Parent = name, parent
+    part(model, "LockerShell", Vector3.new(5, 8, 3), CFrame.new(center + Vector3.new(0, 4, 0)), C.metal, Enum.Material.DiamondPlate)
+    part(model, "LockerDoor", Vector3.new(4.45, 7.25, 0.18),
+        CFrame.new(center + Vector3.new(0, 4, 1.6)), C.panel, Enum.Material.Metal)
+    part(model, "LockerHandle", Vector3.new(0.18, 1.1, 0.22),
+        CFrame.new(center + Vector3.new(1.65, 4, 1.74)), C.pale, Enum.Material.Metal)
+    local status = part(model, "LockerStatus", Vector3.new(0.45, 0.22, 0.18),
+        CFrame.new(center + Vector3.new(-1.65, 7.15, 1.72)), accent, Enum.Material.Neon)
+    light(status, accent, 0.35, 8)
+    return model
+end
+
 local function wallConsole(parent, name, cf, width, height, accent)
     local body = part(parent, name .. "Housing", Vector3.new(width, height, 1.1), cf, C.metal, Enum.Material.DiamondPlate)
     local screen = part(parent, name .. "Display", Vector3.new(width - 0.8, height - 0.8, 0.12),
@@ -174,6 +188,20 @@ local function buildHQ(root)
     wallConsole(hub, "OperationsConsole", CFrame.new(43, 10, -57.8), 24, 8, C.cyan)
     wallConsole(hub, "DispatchConsole", CFrame.new(-4, 8, -57.8), 16, 5, C.amber)
     part(hub, "BriefingTable", Vector3.new(18, 2, 8), CFrame.new(-43, 2, -34), C.metal, Enum.Material.DiamondPlate)
+    -- A practical crew-prep corner and a small common area give HQ a purpose
+    -- between expeditions, beyond being a spawn room and contract terminal.
+    for index, z in ipairs({ -18, -8, 2, 12 }) do
+        equipmentLocker(hub, "CrewEquipmentLocker" .. index, Vector3.new(-65, 0, z),
+            index % 2 == 0 and C.cyan or C.amber)
+    end
+    sign(hub, "TheatreMapDisplay", "ACTIVE THEATRE  /  SUNKEN STATION  /  SECTOR 04",
+        Vector3.new(22, 9, 0.8), CFrame.new(73.7, 13, 18) * CFrame.Angles(0, math.rad(90), 0), C.cyan)
+    part(hub, "CommonsFloorMat", Vector3.new(22, 0.18, 22), CFrame.new(62, 0.12, -22), C.deep, Enum.Material.Fabric)
+    part(hub, "CommonsBenchSeat", Vector3.new(3, 1, 16), CFrame.new(64, 1.1, -22), C.panel, Enum.Material.Fabric)
+    part(hub, "CommonsBenchBack", Vector3.new(1, 4, 16), CFrame.new(66, 3, -22), C.metal, Enum.Material.Metal)
+    for _, z in ipairs({ -30, -14 }) do
+        part(hub, "CommonsBenchArm", Vector3.new(3, 2, 1), CFrame.new(64, 2, z), C.metal, Enum.Material.Metal)
+    end
     for _, x in ipairs({ 20, 26, 50, 56 }) do
         floorMark(hub, "DockLaneMark", CFrame.new(x, 0.025, 20), Vector3.new(0.28, 0.04, 26), C.cyan)
     end
