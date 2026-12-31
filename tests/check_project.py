@@ -62,6 +62,7 @@ class ExpeditionProjectTests(unittest.TestCase):
     def test_contract_can_be_selected_before_boarding_the_pod(self):
         source = (ROOT / "game/src/client/ExpeditionClient.client.lua").read_text(encoding="utf-8")
         self.assertIn("contractButton.Visible = boardOpen and not state.localReady", source)
+        self.assertIn("local boardOpen = false", source)
         self.assertNotIn("contractButton.Visible = boardOpen and state.localSeated", source)
 
     def test_proximity_interactions_are_server_validated(self):
