@@ -52,6 +52,12 @@ class ExpeditionProjectTests(unittest.TestCase):
         for required in ("ChooseContract", "SetReady", "relayPrompt", "extractionPrompt", "objectiveComplete", "Returning"):
             self.assertIn(required, source)
 
+    def test_contract_board_closes_when_departure_begins(self):
+        source = (ROOT / "game/src/client/ExpeditionClient.client.lua").read_text(encoding="utf-8")
+        departing = source.split('elseif state.phase == "Departing" then', 1)[1]
+        departing = departing.split('elseif state.phase == "Arrival" then', 1)[0]
+        self.assertIn("boardOpen = false", departing)
+
     def test_departure_rechecks_readiness_when_a_player_leaves(self):
         source = (ROOT / "game/src/server/Services/ExpeditionService.lua").read_text(encoding="utf-8")
         removing = source.split("Players.PlayerRemoving:Connect(function(player)", 1)[1]
