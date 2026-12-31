@@ -29,8 +29,11 @@ end
 local function nearPrompt(player, prompt)
     local character = player.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local target = prompt and prompt.Parent
-    if not root or not target or not target:IsA("BasePart") then return false end
+    if not root or not humanoid or humanoid.Health <= 0 or not target or not target:IsA("BasePart") then
+        return false
+    end
     return (root.Position - target.Position).Magnitude <= prompt.MaxActivationDistance + 2
 end
 
