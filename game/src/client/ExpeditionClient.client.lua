@@ -93,7 +93,7 @@ local function applyState(state)
 
     if state.phase == "Lobby" then
         objectiveLabel.Text = state.localSeated and (state.localReady and "READY — WAITING FOR EVERYONE" or "EVERYONE MUST BE READY TO DEPART") or "OBJECTIVE  /  Board a seat in the pod"
-        contractButton.Visible = boardOpen and not state.localReady
+        contractButton.Visible = boardOpen and state.localSeated and not state.localReady
         readyButton.Visible = state.localSeated
         readyButton.Text = state.localReady and "READY — WAITING FOR CREW" or "I'M READY"
         readyButton.Active, readyButton.AutoButtonColor = not state.localReady, not state.localReady
