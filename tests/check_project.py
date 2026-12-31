@@ -119,7 +119,7 @@ class ExpeditionProjectTests(unittest.TestCase):
         source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
         for required in (
             "RearThruster", "ThrusterGlow", "HullServiceStrip", "LowerKeel",
-            "RelayAssembly", "RelaySupport", "ContainmentRing", "RelayCore",
+            "RelayAssembly", "RelaySupport", "ContainmentRail", "RelayCore",
         ):
             self.assertIn(required, source)
         self.assertIn("CFrame.Angles(0, 0, math.rad(90))", source)
@@ -149,6 +149,16 @@ class ExpeditionProjectTests(unittest.TestCase):
             "TheatreMapDisplay", "CommonsFloorMat", "CommonsBenchSeat", "CommonsBenchBack",
         ):
             self.assertIn(required, source)
+
+    def test_extraction_has_a_dedicated_landing_pad_and_open_frame(self):
+        source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        for required in (
+            "ExtractionPad", "ExtractionPylon", "ExtractionPylonLamp",
+            "ExtractionPadMark", "ExtractionContainmentRail", "ExtractionBeacon",
+        ):
+            self.assertIn(required, source)
+        self.assertIn('beacon.Shape = Enum.PartType.Cylinder', source)
+        self.assertIn('local extractionPrompt = prompt(beacon, "ExtractionPrompt"', source)
 
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
