@@ -32,6 +32,28 @@ local function fixture(parent, name, position, size, color, brightness, range)
     return housing, diffuser
 end
 
+local function supplyCrate(parent, name, center, accent)
+    local model = Instance.new("Model")
+    model.Name, model.Parent = name, parent
+    part(model, "CrateBody", Vector3.new(8, 5, 7), CFrame.new(center + Vector3.new(0, 2.5, 0)), C.panel, Enum.Material.DiamondPlate)
+    part(model, "CrateLid", Vector3.new(8.5, 0.55, 7.5), CFrame.new(center + Vector3.new(0, 5.25, 0)), C.metal, Enum.Material.Metal)
+    for _, x in ipairs({ -3.55, 3.55 }) do
+        for _, z in ipairs({ -3.05, 3.05 }) do
+            part(model, "CrateCorner", Vector3.new(0.45, 5.3, 0.45),
+                CFrame.new(center + Vector3.new(x, 2.65, z)), C.metal, Enum.Material.Metal)
+        end
+    end
+    part(model, "CrateIDPlate", Vector3.new(3.8, 1.15, 0.16),
+        CFrame.new(center + Vector3.new(0, 3.2, 3.58)), C.deep, Enum.Material.Metal)
+    local stripe = part(model, "CrateSafetyStripe", Vector3.new(7.8, 0.28, 0.12),
+        CFrame.new(center + Vector3.new(0, 1.15, 3.58)), accent, Enum.Material.Neon)
+    stripe.CanCollide = false
+    local lamp = part(model, "CrateStatusLamp", Vector3.new(0.55, 0.25, 0.55),
+        CFrame.new(center + Vector3.new(3.1, 5.7, -2.7)), accent, Enum.Material.Neon)
+    light(lamp, accent, 0.45, 10)
+    return model
+end
+
 local function wallConsole(parent, name, cf, width, height, accent)
     local body = part(parent, name .. "Housing", Vector3.new(width, height, 1.1), cf, C.metal, Enum.Material.DiamondPlate)
     local screen = part(parent, name .. "Display", Vector3.new(width - 0.8, height - 0.8, 0.12),
@@ -206,6 +228,26 @@ local function buildStation(root)
     end
     for _, z in ipairs({ -44, 44 }) do
         floorMark(station, "HazardBoundaryMark", CFrame.new(o + Vector3.new(0, 0.03, z)), Vector3.new(104, 0.05, 0.32), C.amber)
+    end
+    -- Pipe runs, brackets and recoverable freight make the station feel like
+    -- an abandoned working facility instead of an empty test arena.
+    for _, x in ipairs({ -56, 56 }) do
+        local pipe = part(station, "WallUtilityPipe", Vector3.new(100, 1.25, 1.25),
+            CFrame.new(o + Vector3.new(x, 15.4, 0)) * CFrame.Angles(0, math.rad(90), 0),
+            C.metal, Enum.Material.Metal)
+        pipe.Shape = Enum.PartType.Cylinder
+        for _, z in ipairs({ -40, -20, 0, 20, 40 }) do
+            part(station, "PipeBracket", Vector3.new(2, 0.45, 2.2),
+                CFrame.new(o + Vector3.new(x, 15.4, z)), C.panel, Enum.Material.DiamondPlate)
+        end
+    end
+    supplyCrate(station, "SealedSalvageCrateA", o + Vector3.new(-43, 0, -38), C.amber)
+    supplyCrate(station, "SealedSalvageCrateB", o + Vector3.new(43, 0, -38), C.cyan)
+    supplyCrate(station, "SealedSalvageCrateC", o + Vector3.new(-43, 0, 38), C.cyan)
+    supplyCrate(station, "SealedSalvageCrateD", o + Vector3.new(43, 0, 38), C.amber)
+    for _, x in ipairs({ -43, 43 }) do
+        part(station, "FreightRackBase", Vector3.new(11, 0.7, 9),
+            CFrame.new(o + Vector3.new(x, 0.35, -38)), C.metal, Enum.Material.DiamondPlate)
     end
     for _, x in ipairs({ -38, 38 }) do
         local water = part(station, "FloodWater", Vector3.new(24, 0.35, 54), CFrame.new(o + Vector3.new(x, 0.15, 4)), C.water, Enum.Material.Glass, 0.24)

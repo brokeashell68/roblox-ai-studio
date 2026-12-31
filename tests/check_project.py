@@ -133,6 +133,15 @@ class ExpeditionProjectTests(unittest.TestCase):
         self.assertIn('station:FindFirstChild("RelayCore")', smoke)
         self.assertIn('relay:FindFirstChild("RestoreRelayPrompt")', smoke)
 
+    def test_sunken_station_has_salvage_and_utility_dressing(self):
+        source = (ROOT / "game/src/server/Services/WorldBuilder.lua").read_text(encoding="utf-8")
+        for required in (
+            "supplyCrate", "CrateBody", "CrateLid", "CrateSafetyStripe",
+            "WallUtilityPipe", "PipeBracket", "SealedSalvageCrateA",
+            "SealedSalvageCrateB", "SealedSalvageCrateC", "SealedSalvageCrateD",
+        ):
+            self.assertIn(required, source)
+
     def test_smoke_test_checks_generated_world_and_remotes(self):
         source = (ROOT / "tests/roblox_team_test_smoke.luau").read_text(encoding="utf-8")
         for required in ("ExpeditionWorld", "Headquarters", "SunkenStation", "ExpeditionState", "GetExpeditionState", "EXPEDITION_TEAM_TEST_SMOKE_OK"):
