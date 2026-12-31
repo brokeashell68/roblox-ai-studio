@@ -20,9 +20,10 @@ The target visual direction is polished, stylised Roblox art: coherent materials
 
 1. Edit Luau source in a feature branch.
 2. Validate Python contracts, compile Luau, and build the place with Rojo in GitHub Actions.
-3. Open the generated Roblox place artifact in Roblox Studio.
-4. Playtest multiplayer, UI, camera, lighting, movement and performance in Studio.
-5. Merge only after checks pass. Private staging publication is optional and separately scoped.
+3. After a successful push to `main`, the private staging workflow publishes the build and runs version-pinned Team Test when `ROBLOX_STAGING_ENABLED=true`, both staging IDs are configured, and both scoped Roblox API-key secrets are present. Changing the opt-in variable does not rerun an older workflow; a new push to `main` is required.
+4. Open the generated Roblox place artifact in Roblox Studio.
+5. Playtest multiplayer, UI, camera, lighting, movement and performance in Studio.
+6. Merge only after checks pass. Production publishing remains disabled.
 
 ## Repository layout
 
