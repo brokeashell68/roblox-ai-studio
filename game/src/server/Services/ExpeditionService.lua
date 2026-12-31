@@ -249,7 +249,10 @@ function Service.Init(builtWorld)
     Players.PlayerRemoving:Connect(function(player)
         readyByUserId[player.UserId] = nil
         boardOpenedByUserId[player.UserId] = nil
-        task.defer(broadcast)
+        task.defer(function()
+            broadcast()
+            if allReady() then depart() end
+        end)
     end)
     broadcast()
 end
