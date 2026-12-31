@@ -32,6 +32,22 @@ local function fixture(parent, name, position, size, color, brightness, range)
     return housing, diffuser
 end
 
+local function wallConsole(parent, name, cf, width, height, accent)
+    local body = part(parent, name .. "Housing", Vector3.new(width, height, 1.1), cf, C.metal, Enum.Material.DiamondPlate)
+    local screen = part(parent, name .. "Display", Vector3.new(width - 0.8, height - 0.8, 0.12),
+        cf * CFrame.new(0, 0, -0.62), C.deep, Enum.Material.SmoothPlastic)
+    local status = part(parent, name .. "Status", Vector3.new(0.22, height - 1, 0.16),
+        cf * CFrame.new(-width / 2 + 0.42, 0, -0.72), accent, Enum.Material.Neon)
+    light(status, accent, 0.45, 9)
+    return body, screen
+end
+
+local function floorMark(parent, name, cf, size, color)
+    local mark = part(parent, name, size, cf, color, Enum.Material.Neon)
+    mark.CanCollide = false
+    return mark
+end
+
 local function sign(parent, name, text, size, cf, color)
     local p = part(parent, name, size, cf, C.deep)
     local gui = Instance.new("SurfaceGui")
@@ -94,6 +110,11 @@ local function buildHQ(root)
     part(hub, "RightWall", Vector3.new(2, 24, 120), CFrame.new(75, 11, 0), C.wall)
     part(hub, "RoofBeamA", Vector3.new(150, 2, 3), CFrame.new(0, 22, -35), C.panel)
     part(hub, "RoofBeamB", Vector3.new(150, 2, 3), CFrame.new(0, 22, 35), C.panel)
+    part(hub, "CeilingShell", Vector3.new(150, 1, 120), CFrame.new(0, 23.5, 0), C.deep, Enum.Material.Metal)
+    for _, x in ipairs({ -70, -35, 0, 35, 70 }) do
+        part(hub, "StructuralColumn", Vector3.new(1.6, 22, 2.4), CFrame.new(x, 10, -56), C.metal)
+        part(hub, "ColumnFoot", Vector3.new(3, 1.2, 3.2), CFrame.new(x, 0.2, -56), C.panel, Enum.Material.DiamondPlate)
+    end
     -- Warm industrial ceiling fixtures make the operations hub readable without
     -- losing its cool, deep-sea recovery-station atmosphere.
     for _, x in ipairs({ -48, 0, 48 }) do
@@ -110,7 +131,14 @@ local function buildHQ(root)
     sign(hub, "HeadquartersSign", "RECOVERY OPERATIONS  /  HQ", Vector3.new(36, 8, 0.8), CFrame.new(0, 15, -58.7), C.cyan)
     local board = sign(hub, "ContractBoard", "EXPEDITION BOARD  /  SUNKEN STATION", Vector3.new(25, 12, 1), CFrame.new(-43, 8, -54), C.amber)
     local boardPrompt = prompt(board, "ContractBoardPrompt", "Review contract", "Expedition board", 12)
+    wallConsole(hub, "OperationsConsole", CFrame.new(43, 10, -57.8), 24, 8, C.cyan)
+    wallConsole(hub, "DispatchConsole", CFrame.new(-4, 8, -57.8), 16, 5, C.amber)
     part(hub, "BriefingTable", Vector3.new(18, 2, 8), CFrame.new(-43, 2, -34), C.metal, Enum.Material.DiamondPlate)
+    for _, x in ipairs({ 20, 26, 50, 56 }) do
+        floorMark(hub, "DockLaneMark", CFrame.new(x, 0.025, 20), Vector3.new(0.28, 0.04, 26), C.cyan)
+    end
+    floorMark(hub, "HQWalkwayLeft", CFrame.new(-12, 0.025, 18), Vector3.new(0.22, 0.04, 54), C.amber)
+    floorMark(hub, "HQWalkwayRight", CFrame.new(12, 0.025, 18), Vector3.new(0.22, 0.04, 54), C.amber)
     part(hub, "PodDock", Vector3.new(36, 2, 34), CFrame.new(38, 0, 20), C.panel, Enum.Material.DiamondPlate)
     local beacon = part(hub, "DockBeacon", Vector3.new(2, 5, 2), CFrame.new(38, 4, 0), C.amber, Enum.Material.Neon)
     light(beacon, C.amber, 1.5, 26)
@@ -132,6 +160,13 @@ local function buildStation(root)
     part(station, "RightBulkhead", Vector3.new(2, 20, 100), CFrame.new(o + Vector3.new(60, 9, 0)), C.wall)
     part(station, "CeilingRib1", Vector3.new(120, 1, 2), CFrame.new(o + Vector3.new(0, 18, -25)), C.metal)
     part(station, "CeilingRib2", Vector3.new(120, 1, 2), CFrame.new(o + Vector3.new(0, 18, 25)), C.metal)
+    part(station, "CeilingShell", Vector3.new(120, 1, 100), CFrame.new(o + Vector3.new(0, 19.5, 0)), C.deep, Enum.Material.Metal)
+    for _, z in ipairs({ -44, -22, 0, 22, 44 }) do
+        for _, x in ipairs({ -57.5, 57.5 }) do
+            part(station, "BulkheadRib", Vector3.new(1.2, 18, 2), CFrame.new(o + Vector3.new(x, 8, z)), C.metal)
+            part(station, "BulkheadFoot", Vector3.new(2.4, 1, 3), CFrame.new(o + Vector3.new(x, 0.15, z)), C.panel, Enum.Material.DiamondPlate)
+        end
+    end
     for _, x in ipairs({ -42, -14, 14, 42 }) do
         local lamp = part(station, "CyanStripLight", Vector3.new(12, 0.3, 0.8), CFrame.new(o + Vector3.new(x, 17, 0)), C.cyan, Enum.Material.Neon)
         light(lamp, C.cyan, 1.5, 38)
@@ -146,6 +181,14 @@ local function buildStation(root)
         end
     end
     sign(station, "StationSign", "SUNKEN STATION  /  SECTOR 04", Vector3.new(30, 6, 0.6), CFrame.new(o + Vector3.new(0, 14, -48.7)), C.amber)
+    wallConsole(station, "RelayStatusConsole", CFrame.new(o + Vector3.new(-42, 8, -48.5)), 18, 7, C.cyan)
+    wallConsole(station, "FloodControlConsole", CFrame.new(o + Vector3.new(42, 8, -48.5)), 18, 7, C.amber)
+    for _, x in ipairs({ -54, 54 }) do
+        floorMark(station, "CorridorGuideMark", CFrame.new(o + Vector3.new(x, 0.025, 0)), Vector3.new(0.24, 0.04, 84), C.cyan)
+    end
+    for _, z in ipairs({ -44, 44 }) do
+        floorMark(station, "HazardBoundaryMark", CFrame.new(o + Vector3.new(0, 0.03, z)), Vector3.new(104, 0.05, 0.32), C.amber)
+    end
     for _, x in ipairs({ -38, 38 }) do
         local water = part(station, "FloodWater", Vector3.new(24, 0.35, 54), CFrame.new(o + Vector3.new(x, 0.15, 4)), C.water, Enum.Material.Glass, 0.24)
         water.CanCollide = false
